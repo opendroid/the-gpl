@@ -79,7 +79,11 @@ func httpDo(ctx context.Context, req *http.Request, f func(*http.Response, error
 	go func() { c <- f(http.DefaultClient.Do(req)) }()
 	select {
 	case <-ctx.Done():
-		<-c // Wait for f to be done
+		// Wait for f to be done. Its error is normally just a consequence of
+		// the cancellation, so return ctx.Err(), which says why, and log f's.
+		if err := <-c; err != nil {
+			slog.Debug("httpDo: request ended after cancellation", "err", err)
+		}
 		return ctx.Err()
 	case err := <-c:
 		return err
