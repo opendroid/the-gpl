@@ -79,7 +79,12 @@ func httpDo(ctx context.Context, req *http.Request, f func(*http.Response, error
 	go func() { c <- f(http.DefaultClient.Do(req)) }()
 	select {
 	case <-ctx.Done():
-		<-c // Wait for f to be done
+		// Wait for f to be done, then return ctx.Err(), which says why the
+		// request stopped. f's error is usually the cancellation echoed back,
+		// so it goes to debug level, which main.go's Info-level logger drops.
+		if err := <-c; err != nil {
+			slog.Debug("httpDo: request ended after cancellation", "err", err)
+		}
 		return ctx.Err()
 	case err := <-c:
 		return err
