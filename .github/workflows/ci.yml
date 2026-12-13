@@ -16,7 +16,9 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.27"
+          # Read the version from go.mod's go directive, so CI builds with the
+          # same patched toolchain the module requires.
+          go-version-file: go.mod
           cache: true
 
       - name: Build
@@ -39,7 +41,7 @@ jobs:
         # installed above. Without it, `go run ...@latest` builds it with the
         # toolchain golangci-lint's own go.mod asks for (currently 1.26.x), and
         # it then refuses to run: "the Go language version (go1.26) used to
-        # build golangci-lint is lower than the targeted Go version (1.27.0)".
+        # build golangci-lint is lower than the targeted Go version (1.27.5)".
         env:
           GOTOOLCHAIN: local
         run: |

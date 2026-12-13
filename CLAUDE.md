@@ -7,8 +7,15 @@ Live at **https://the-gpl.com** (GCP Cloud Run).
 ## Module
 
 ```
-github.com/opendroid/the-gpl   (Go 1.27)
+github.com/opendroid/the-gpl   (Go 1.27.5)
 ```
+
+The `go 1.27.5` line in go.mod is a security floor: earlier 1.27.x releases have
+standard-library CVEs that this code reaches (net/http, html/template, crypto/tls,
+encoding/json). CI reads its Go version from go.mod. The Dockerfile's `golang:1.27-alpine`
+tag floats; if that image is older than 1.27.5, the go command either downloads
+1.27.5 (`GOTOOLCHAIN=auto`) or refuses to build (`GOTOOLCHAIN=local`). Do not lower
+this line.
 
 ## Repository Layout
 
