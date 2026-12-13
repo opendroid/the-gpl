@@ -70,7 +70,8 @@ func Search(ctx context.Context, query string) (Results, error) {
 
 // httpDo issues HTTP request and calls f with a Response.
 //
-//	If ctx.Done is closed while req. or f is running, http.Do cancels request, waits for f to exit, return ctx.Err()
+//	If ctx.Done is closed while req. or f is running, http.Do cancels request and waits for f to exit.
+//	It then returns nil if f succeeded anyway, otherwise ctx.Err().
 //	Otherwise, http.Do returns f's error
 func httpDo(ctx context.Context, req *http.Request, f func(*http.Response, error) error) error {
 	// Run HTTP req in go routine and pass result to f
@@ -79,12 +80,17 @@ func httpDo(ctx context.Context, req *http.Request, f func(*http.Response, error
 	go func() { c <- f(http.DefaultClient.Do(req)) }()
 	select {
 	case <-ctx.Done():
-		// Wait for f to be done, then return ctx.Err(), which says why the
-		// request stopped. f's error is usually the cancellation echoed back,
-		// so it goes to debug level, which main.go's Info-level logger drops.
-		if err := <-c; err != nil {
-			slog.Debug("httpDo: request ended after cancellation", "err", err)
+		// Wait for f to be done. If ctx.Done and c were ready together,
+		// select picked this case at random, so f may have succeeded: then
+		// the cancellation came too late to matter and its result stands.
+		err := <-c
+		if err == nil {
+			return nil
 		}
+		// Otherwise return ctx.Err(), which says why the request stopped.
+		// f's error is usually the cancellation echoed back, so it goes to
+		// debug level, which main.go's Info-level logger drops.
+		slog.Debug("httpDo: request ended after cancellation", "err", err)
 		return ctx.Err()
 	case err := <-c:
 		return err
