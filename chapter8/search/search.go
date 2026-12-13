@@ -13,23 +13,24 @@ import (
 	"github.com/opendroid/the-gpl/chapter8/search/userip"
 )
 
+// Bounds on the "timeout" form value. Every search gets a deadline: the
+// upstream HTTP client has none of its own, so without one a stalled upstream
+// would hold the handler forever.
+const (
+	defaultTimeout = 5 * time.Second
+	maxTimeout     = 30 * time.Second
+)
+
 // Query searches a "q" within a timeout at Google.com
 // search?q=golang&timeout=3s
 // See Blog by: Sameer Amani: [Go Concurrency Patterns: Context]
 //
 // [Go Concurrency Patterns: Context]: https://blog.golang.org/context
 func Query(w http.ResponseWriter, req *http.Request) {
-	// Create  context and cancel
-	var (
-		ctx    context.Context    // Context of this handler propagated to sub callers.
-		cancel context.CancelFunc // Calling cancel close ctx.Done() channel, providing cancellation signal
-	)
-	timeout, err := time.ParseDuration(req.FormValue("timeout"))
-	if err == nil {
-		ctx, cancel = context.WithTimeout(context.Background(), timeout)
-	} else {
-		ctx, cancel = context.WithCancel(context.Background())
-	}
+	// Derive from the request's context, so a client that hangs up (or a
+	// proxy that times the request out) cancels the upstream call too.
+	timeout := requestTimeout(req.FormValue("timeout"))
+	ctx, cancel := context.WithTimeout(req.Context(), timeout)
 	defer cancel() // Cancel context when done
 
 	// Check search query
@@ -83,3 +84,14 @@ var resultsTemplate = template.Must(template.New("results").Parse(
 	</body>
 </html>
 `))
+
+// requestTimeout returns the search timeout asked for in v, a time.Duration
+// string such as "3s". A missing, unparsable or non-positive value gets
+// defaultTimeout; anything above maxTimeout is capped to it.
+func requestTimeout(v string) time.Duration {
+	d, err := time.ParseDuration(v)
+	if err != nil || d <= 0 {
+		return defaultTimeout
+	}
+	return min(d, maxTimeout)
+}
