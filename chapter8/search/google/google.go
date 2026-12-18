@@ -6,6 +6,7 @@ package google
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 
 	"github.com/opendroid/the-gpl/chapter8/search/userip" // Local import group
@@ -21,12 +22,16 @@ type Result struct {
 // Results is a slice of Result values returned by Search.
 type Results []Result
 
+// searchURL is the search endpoint. It is a variable so tests can point
+// Search at a local server.
+var searchURL = "https://ajax.googleapis.com/ajax/services/search/web?v=1.0"
+
 // Search sends a query to Google API along with userIP and returns result.
 //
 //	DEPRECATED API
 func Search(ctx context.Context, query string) (Results, error) {
 	// Prep search API request
-	req, err := http.NewRequest("GET", "https://ajax.googleapis.com/ajax/services/search/web?v=1.0", nil)
+	req, err := http.NewRequest("GET", searchURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +59,12 @@ func Search(ctx context.Context, query string) (Results, error) {
 			}
 		}
 		if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
-			slog.Error("Search error", "q", q)
+			// A deadline or cancel that lands mid-body is expected, not an
+			// error; httpDo reports it. Log the query, never q: q also holds
+			// the end user's IP address.
+			if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+				slog.Error("Search error", "query", query, "err", err)
+			}
 			return err
 		}
 		for _, res := range data.ResponseData.Results {
