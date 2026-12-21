@@ -202,7 +202,7 @@ func askHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := withClient(r.Context(), clientIP(r))
-	answer, cached, err := tutorAsker().Ask(ctx, q, chapter, chapterContext(chapter))
+	answer, cached, err := tutorAsker().Ask(ctx, q, chapter, ChapterContext(chapter))
 	switch {
 	case errors.Is(err, errDailyCap):
 		slog.Warn("askHandler: daily model-call cap reached", "dailyModelCalls", dailyModelCalls)

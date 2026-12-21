@@ -87,3 +87,29 @@ func TestGateway_Converse_Success(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, []string{"hi there"}, responses)
 }
+
+// TestTutorUserContent pins the user message format: the bare question without
+// chapter context, and the context-then-question layout with it.
+func TestTutorUserContent(t *testing.T) {
+	assert.Equal(t, "What is a nil map?", clients.TutorUserContent("What is a nil map?", ""))
+	assert.Equal(t,
+		"Chapter context:\nChapter 4\n\nQuestion: What is a nil map?",
+		clients.TutorUserContent("What is a nil map?", "Chapter 4"))
+}
+
+// TestGateway_Ask_SendsSharedPromptAndContent checks that Gateway.Ask sends
+// exactly TutorSystemPrompt and TutorUserContent, which offline tools replay.
+func TestGateway_Ask_SendsSharedPromptAndContent(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	defer mockCtrl.Finish()
+
+	assert.NotEmpty(t, clients.TutorSystemPrompt())
+	mockClient := clientsMock.NewMockAnthropicClient(mockCtrl)
+	mockClient.EXPECT().
+		Ask(gomock.Any(), clients.TutorSystemPrompt(), clients.TutorUserContent("q", "ctx")).
+		Return("a", nil).
+		Times(1)
+
+	_, err := clients.NewGateway(nil, mockClient).Ask(context.Background(), "q", "ctx")
+	assert.NoError(t, err)
+}

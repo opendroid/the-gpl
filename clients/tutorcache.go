@@ -115,6 +115,37 @@ func (c *firestoreCache) Put(ctx context.Context, key, question, chapter, answer
 	return nil
 }
 
+// CachedQuestion is one entry of the Firestore answer cache.
+type CachedQuestion struct {
+	Question  string
+	Chapter   string
+	Answer    string
+	CreatedAt time.Time
+}
+
+// RecentCachedQuestions returns up to n entries of the Firestore answer cache,
+// newest first. It is for offline tools such as tools/tutorcompare; the server
+// never lists the cache.
+func RecentCachedQuestions(ctx context.Context, client *firestore.Client, n int) ([]CachedQuestion, error) {
+	iter := client.Collection(tutorCacheCollection).OrderBy("createdAt", firestore.Desc).Limit(n).Documents(ctx)
+	defer iter.Stop()
+	var out []CachedQuestion
+	for {
+		snap, err := iter.Next()
+		if errors.Is(err, iterator.Done) {
+			return out, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("firestore list %s: %w", tutorCacheCollection, err)
+		}
+		var d tutorCacheDoc
+		if err := snap.DataTo(&d); err != nil {
+			return nil, fmt.Errorf("firestore decode %s: %w", snap.Ref.ID, err)
+		}
+		out = append(out, CachedQuestion(d))
+	}
+}
+
 // probeFirestore checks that the database is actually reachable and readable.
 //
 // firestore.NewClient only resolves credentials — it never contacts the server —

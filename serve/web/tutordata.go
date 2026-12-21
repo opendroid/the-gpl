@@ -3,7 +3,7 @@ package web
 import "fmt"
 
 // bookChapters is the single source of truth for the nine book chapters. It is
-// rendered on /chapters (chaptersHandler) and reused by chapterContext to give
+// rendered on /chapters (chaptersHandler) and reused by ChapterContext to give
 // the AI tutor chapter-aware context.
 var bookChapters = []ChapterEntry{
 	{1, "Tutorial", "Goroutines, channels, CLI utilities, the Lissajous GIF, a Dialogflow bot, and Speech-to-Text.", chapterURL(1)},
@@ -79,9 +79,10 @@ var chapterPrompts = map[string][]Prompt{
 	},
 }
 
-// chapterContext returns a one-line context string for the AI tutor describing
-// the selected chapter, or "" when no (or an unknown) chapter is selected.
-func chapterContext(chapter string) string {
+// ChapterContext returns a one-line context string for the AI tutor describing
+// the selected chapter, or "" when no (or an unknown) chapter is selected. It is
+// exported so tools/tutorcompare can replay a question with the same context.
+func ChapterContext(chapter string) string {
 	if chapter == "" {
 		return ""
 	}
