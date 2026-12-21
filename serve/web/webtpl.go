@@ -9,7 +9,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
+	"time"
 )
 
 // templates processed
@@ -204,10 +206,26 @@ func askPageHandler(w http.ResponseWriter, _ *http.Request) {
 	}
 }
 
-// fileHandler serves specific static files in /public
-func fileHandler(filename string) http.HandlerFunc {
+// How long browsers and caches may reuse a response.
+const (
+	// maxAgeSiteFiles suits files that change when a page ships: robots.txt,
+	// llms.txt, the sitemap and the feed. Google reads robots.txt's max-age
+	// when it decides how long to cache the file.
+	maxAgeSiteFiles = time.Hour
+	// maxAgeIcons suits the favicons. Their URLs carry no version, so a changed
+	// icon reaches returning visitors only when this runs out.
+	maxAgeIcons = 7 * 24 * time.Hour
+)
+
+// setCacheControl lets browsers and shared caches reuse the response for maxAge.
+func setCacheControl(w http.ResponseWriter, maxAge time.Duration) {
+	w.Header().Set("Cache-Control", "public, max-age="+strconv.Itoa(int(maxAge.Seconds())))
+}
+
+// fileHandler serves one static file from /public, cacheable for maxAge.
+func fileHandler(filename string, maxAge time.Duration) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "31536000")
+		setCacheControl(w, maxAge)
 		http.ServeFile(w, r, filename)
 		slog.Info("fileHandler", "filename", filename)
 	}

@@ -77,6 +77,6 @@ func marshalXML(v any) ([]byte, error) {
 // and, when modified is not zero, Last-Modified and If-Modified-Since (304).
 func serveXML(w http.ResponseWriter, r *http.Request, contentType string, modified time.Time, body []byte) {
 	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Cache-Control", "public, max-age=3600")
+	setCacheControl(w, maxAgeSiteFiles)
 	http.ServeContent(w, r, "", modified, bytes.NewReader(body))
 }
