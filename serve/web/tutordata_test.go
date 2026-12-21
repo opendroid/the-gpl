@@ -62,17 +62,17 @@ func Test_selectOptions_coverEveryChapter(t *testing.T) {
 	}
 }
 
-// Test_chapterContext verifies chapter context is produced for a known chapter
+// Test_ChapterContext verifies chapter context is produced for a known chapter
 // and empty for no chapter.
-func Test_chapterContext(t *testing.T) {
-	if got := chapterContext(""); got != "" {
-		t.Errorf("chapterContext(\"\") = %q, want empty", got)
+func Test_ChapterContext(t *testing.T) {
+	if got := ChapterContext(""); got != "" {
+		t.Errorf("ChapterContext(\"\") = %q, want empty", got)
 	}
-	got := chapterContext("5")
+	got := ChapterContext("5")
 	if got == "" || !strings.Contains(got, "Chapter 5") || !strings.Contains(got, "Functions") {
-		t.Errorf("chapterContext(\"5\") = %q, want it to mention Chapter 5 / Functions", got)
+		t.Errorf("ChapterContext(\"5\") = %q, want it to mention Chapter 5 / Functions", got)
 	}
-	if got := chapterContext("99"); got != "" {
-		t.Errorf("chapterContext(\"99\") = %q, want empty for unknown chapter", got)
+	if got := ChapterContext("99"); got != "" {
+		t.Errorf("ChapterContext(\"99\") = %q, want empty for unknown chapter", got)
 	}
 }

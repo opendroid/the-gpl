@@ -24,11 +24,21 @@ func NewGateway(dialogflow DialogflowBot, anthropic AnthropicClient) *Gateway {
 // Ask sends a Go tutor question to Claude via the Gateway's Anthropic client.
 // chapterContext is optional additional context (e.g., a chapter README).
 func (g *Gateway) Ask(ctx context.Context, question, chapterContext string) (string, error) {
-	userContent := question
-	if chapterContext != "" {
-		userContent = fmt.Sprintf("Chapter context:\n%s\n\nQuestion: %s", chapterContext, question)
+	return g.Anthropic.Ask(ctx, systemPrompt, TutorUserContent(question, chapterContext))
+}
+
+// TutorSystemPrompt returns the system prompt the tutor sends with every question.
+func TutorSystemPrompt() string { return systemPrompt }
+
+// TutorUserContent builds the user message the tutor sends to the model: the
+// question alone, or the question after chapterContext when that is not empty.
+// Gateway.Ask and offline tools such as tools/tutorcompare share it, so they
+// send the model exactly the same text.
+func TutorUserContent(question, chapterContext string) string {
+	if chapterContext == "" {
+		return question
 	}
-	return g.Anthropic.Ask(ctx, systemPrompt, userContent)
+	return fmt.Sprintf("Chapter context:\n%s\n\nQuestion: %s", chapterContext, question)
 }
 
 // Converse sends a message to the Gateway's Dialogflow client and returns the agent's responses.

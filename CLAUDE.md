@@ -37,6 +37,7 @@ serve/web/         HTTP handlers, HTML templates (webtpl.go), static file servin
 clients/           External API clients — Anthropic, Dialogflow, the Gateway that
 │                  aggregates them, and the tutor answer cache (tutorcache.go, tutor.go)
 mocks/             golang/mock generated mocks
+tools/tutorcompare/ Offline tool: replays cached tutor questions on several models, writes an HTML report
 public/            Static assets served at /public/css/ and /public/images/
 ```
 
@@ -133,6 +134,16 @@ tutor CLI (aitutor/cli.go)     ─┘         │                  (Firestore | 
   truth for the nine chapters, used by both `/chapters` and the tutor's chapter
   context. `chapterPrompts` drives the suggestion chips, marshalled into the page as
   `AskPageData.PromptsJSON`.
+- **Model comparison** (`tools/tutorcompare`): replays the newest `tutor_cache` questions
+  on Haiku 4.5 (production settings) and Haiku 5.5 (effort low and medium), and writes
+  answers, stop reasons, tokens, latency and cost side by side to `tutor-compare.html`.
+  It sends exactly what the site sends, through `clients.TutorSystemPrompt`,
+  `clients.TutorUserContent` and `web.ChapterContext`. Run it from the repo root with your
+  own key: `env -u GOOGLE_APPLICATION_CREDENTIALS go run ./tools/tutorcompare --n 20`.
+- **Before switching to a thinking model** (Haiku 5.5 and later think by default):
+  `anthropicClient.Ask` reads `Content[0].Text`, but with thinking on the first block is a
+  thinking block, so it must read the text blocks instead. Thinking tokens also count
+  against `MaxTokens`, and the effort parameter is rejected by Haiku 4.5.
 
 ### Local development: the ADC gotcha
 
