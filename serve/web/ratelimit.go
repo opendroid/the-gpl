@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"strings"
@@ -14,9 +15,17 @@ import (
 	"github.com/opendroid/the-gpl/clients"
 )
 
-// Tutor limits. Only model calls (cache misses) are rate-limited: cache hits cost
+// Tutor limits. Only model calls (cache misses) are limited: cache hits cost
 // nothing and are always served.
+//
+// The per-minute limits below live in each instance's memory, and Cloud Run may
+// run several instances (maxScale is 20), so they smooth traffic rather than
+// bound it. dailyModelCalls is the hard ceiling on spend: it is counted in
+// Firestore across all instances (see clients.NewDailyBudget).
 const (
+	// dailyModelCalls caps model calls per UTC day across all instances.
+	dailyModelCalls = 500
+
 	// maxQuestionRunes caps the length of a tutor question.
 	maxQuestionRunes = 500
 
@@ -25,9 +34,8 @@ const (
 	clientEvery = 12 * time.Second
 	clientBurst = 5
 
-	// globalEvery and globalBurst bound model calls across all clients: a burst
-	// of 20, then one every 3 seconds (20 a minute sustained). This is the hard
-	// ceiling on spend, because the per-client key can be spoofed (see clientIP).
+	// globalEvery and globalBurst bound model calls across all clients of one
+	// instance: a burst of 20, then one every 3 seconds (20 a minute sustained).
 	globalEvery = 3 * time.Second
 	globalBurst = 20
 
@@ -37,8 +45,11 @@ const (
 	maxTrackedClients = 10000
 )
 
-// errRateLimited is returned by limitedAsker when a model call is refused.
-var errRateLimited = errors.New("tutor: rate limit exceeded")
+// Errors returned by limitedAsker when it refuses a model call.
+var (
+	errRateLimited = errors.New("tutor: rate limit exceeded")
+	errDailyCap    = errors.New("tutor: daily model-call budget spent")
+)
 
 // clientKey is the context key under which askHandler stores the client id.
 type clientKey struct{}
@@ -54,19 +65,23 @@ func clientFrom(ctx context.Context) string {
 	return s
 }
 
-// clientIP returns a best-effort client id for r: the first X-Forwarded-For
-// entry when present, else the host part of RemoteAddr.
+// clientIP returns the client id for r: the right-most X-Forwarded-For entry
+// when present, else the host part of RemoteAddr.
 //
-// The first X-Forwarded-For entry is whatever the client sent, so a client can
-// change it to dodge the per-client limit. That is accepted on purpose: the
-// global limit caps total spend regardless, and taking a proxy-appended entry
-// instead risks putting every visitor in one shared bucket if Google's front end
-// appends more than one hop.
+// On the-gpl.com (a Cloud Run domain mapping, no load balancer) Google's front
+// end keeps whatever X-Forwarded-For the client sent and appends exactly one
+// entry, the address it saw: a client sending "1.2.3.4" arrives as
+// "1.2.3.4,<real ip>". The right-most entry therefore cannot be spoofed. This
+// was checked against the live site on 2026-12-21 through the /post header
+// echo. If a load balancer is ever put in front, it appends hops of its own and
+// this must change.
 func clientIP(r *http.Request) string {
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		first, _, _ := strings.Cut(xff, ",")
-		if ip := strings.TrimSpace(first); ip != "" {
-			return ip
+		entries := strings.Split(xff, ",")
+		for i := len(entries) - 1; i >= 0; i-- {
+			if ip := strings.TrimSpace(entries[i]); ip != "" {
+				return ip
+			}
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -151,19 +166,29 @@ func (m *modelLimiter) sweep(now time.Time) {
 	}
 }
 
-// limitedAsker is a clients.Asker that applies modelLimiter before forwarding to
-// inner. It sits between CachingAsker and the model, so cache hits never reach
-// it and are never limited.
+// limitedAsker is a clients.Asker that applies modelLimiter and the daily
+// budget before forwarding to inner. It sits between CachingAsker and the
+// model, so cache hits never reach it and are never limited.
 type limitedAsker struct {
-	inner clients.Asker
-	lim   *modelLimiter
+	inner  clients.Asker
+	lim    *modelLimiter
+	budget clients.DailyBudget
 }
 
-// Ask forwards to inner if the client in ctx is within its limits, and returns
-// errRateLimited otherwise.
+// Ask forwards to inner if the client in ctx is within its rate limits and
+// today's budget has a call left. It returns errRateLimited or errDailyCap
+// otherwise. The budget is checked last, so a call refused by a rate limit
+// does not use it up.
 func (a *limitedAsker) Ask(ctx context.Context, question, chapterContext string) (string, error) {
 	if !a.lim.allow(clientFrom(ctx)) {
 		return "", errRateLimited
+	}
+	ok, err := a.budget.Take(ctx)
+	if err != nil {
+		return "", fmt.Errorf("tutor budget: %w", err)
+	}
+	if !ok {
+		return "", errDailyCap
 	}
 	return a.inner.Ask(ctx, question, chapterContext)
 }

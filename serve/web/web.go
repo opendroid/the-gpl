@@ -12,10 +12,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"github.com/opendroid/the-gpl/chapter1/lissajous"
@@ -42,14 +44,17 @@ var (
 // is given context.Background so its client outlives the request that built it.
 // The model client behind LazyGateway is deferred further still, so cache hits
 // are served even when no API key is available. Model calls (cache misses only)
-// pass through limitedAsker, which enforces per-client and global rate limits.
+// pass through limitedAsker, which enforces per-client and global rate limits
+// and the daily budget.
 func tutorAsker() *clients.CachingAsker {
 	tutorMu.Lock()
 	defer tutorMu.Unlock()
 	if tutor == nil {
 		cache, backend := clients.NewTutorCache(context.Background())
 		slog.Info("askHandler: tutor cache initialised", "backend", backend)
-		limited := &limitedAsker{inner: clients.NewLazyGateway(), lim: newModelLimiter()}
+		budget, budgetBackend := clients.NewDailyBudget(context.Background(), dailyModelCalls)
+		slog.Info("askHandler: tutor budget initialised", "backend", budgetBackend, "dailyModelCalls", dailyModelCalls)
+		limited := &limitedAsker{inner: clients.NewLazyGateway(), lim: newModelLimiter(), budget: budget}
 		tutor = clients.NewCachingAsker(limited, cache)
 	}
 	return tutor
@@ -172,7 +177,7 @@ type askResponse struct {
 // calling the model. The selected chapter is passed to the model as context.
 //
 // Questions longer than maxQuestionRunes and unknown chapters are rejected with
-// 400. Model calls are rate-limited per client and globally (see ratelimit.go);
+// 400. Model calls are rate-limited and capped per UTC day (see ratelimit.go);
 // a refused call returns 429 with Retry-After. Internal errors are logged in
 // full but reported to the client only as a generic message.
 //
@@ -199,6 +204,12 @@ func askHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := withClient(r.Context(), clientIP(r))
 	answer, cached, err := tutorAsker().Ask(ctx, q, chapter, chapterContext(chapter))
 	switch {
+	case errors.Is(err, errDailyCap):
+		slog.Warn("askHandler: daily model-call cap reached", "dailyModelCalls", dailyModelCalls)
+		w.Header().Set("Retry-After", strconv.Itoa(secondsUntilUTCMidnight(time.Now())))
+		writeAskError(w, http.StatusTooManyRequests,
+			"The tutor has reached today's limit for new questions. Questions it has answered before still work. New ones open again at 00:00 UTC.")
+		return
 	case errors.Is(err, errRateLimited):
 		slog.Warn("askHandler: model call rate-limited", "chapter", chapter)
 		w.Header().Set("Retry-After", "60")
@@ -212,6 +223,14 @@ func askHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = json.NewEncoder(w).Encode(askResponse{Answer: answer, Cached: cached})
+}
+
+// secondsUntilUTCMidnight returns the whole seconds from now to the next 00:00
+// UTC, at least 1, for the Retry-After header once the daily budget is spent.
+func secondsUntilUTCMidnight(now time.Time) int {
+	now = now.UTC()
+	next := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)
+	return max(1, int(math.Ceil(next.Sub(now).Seconds())))
 }
 
 // writeAskError writes status and a JSON error body for /ask.
