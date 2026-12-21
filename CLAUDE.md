@@ -134,16 +134,25 @@ tutor CLI (aitutor/cli.go)     ─┘         │                  (Firestore | 
   truth for the nine chapters, used by both `/chapters` and the tutor's chapter
   context. `chapterPrompts` drives the suggestion chips, marshalled into the page as
   `AskPageData.PromptsJSON`.
+- **Model** (`clients/anthropic.go`): `TutorMessageParams` is the one place the request is
+  built: `TutorModel` (Haiku 5.5) with adaptive thinking at `TutorEffort` (low), capped at
+  `TutorMaxTokens` (4096, thinking included). It replaced Haiku 4.5 after the comparison in
+  #96 (#98): about 5x cheaper per call at similar speed; effort medium cut off 4 of 10 answers.
+  - `AnswerText` joins the text blocks. With thinking on, the first block is a thinking
+    block, so never read `Content[0]` alone.
+  - A `refusal` stop is an error. A `max_tokens` stop returns the partial answer with a
+    note plus `ErrTruncated`; `CachingAsker` returns it but never caches it.
+  - Haiku 5.5 rejects non-default `temperature`/`top_p`/`top_k`; Haiku 4.5 rejects `effort`.
+  - `prompt.md` asks for about 400–500 words, because Haiku 5.5's answers ran 1.6x longer
+    than Haiku 4.5's, which drives both cost and cut-offs.
 - **Model comparison** (`tools/tutorcompare`): replays the newest `tutor_cache` questions
-  on Haiku 4.5 (production settings) and Haiku 5.5 (effort low and medium), and writes
+  on production (`TutorMessageParams`) and on Haiku 4.5 as it ran before #98, and writes
   answers, stop reasons, tokens, latency and cost side by side to `tutor-compare.html`.
   It sends exactly what the site sends, through `clients.TutorSystemPrompt`,
-  `clients.TutorUserContent` and `web.ChapterContext`. Run it from the repo root with your
-  own key: `env -u GOOGLE_APPLICATION_CREDENTIALS go run ./tools/tutorcompare --n 20`.
-- **Before switching to a thinking model** (Haiku 5.5 and later think by default):
-  `anthropicClient.Ask` reads `Content[0].Text`, but with thinking on the first block is a
-  thinking block, so it must read the text blocks instead. Thinking tokens also count
-  against `MaxTokens`, and the effort parameter is rejected by Haiku 4.5.
+  `clients.TutorUserContent` and `web.ChapterContext`. Run it before changing the model,
+  effort, `TutorMaxTokens` or `prompt.md`, from the repo root with your own key:
+  `env -u GOOGLE_APPLICATION_CREDENTIALS go run ./tools/tutorcompare --n 20`. A model with
+  no entry in its `listPrices` fails its tests.
 
 ### Local development: the ADC gotcha
 
@@ -181,6 +190,8 @@ is visible while the site still works rather than only when a fallback is remove
 | `askHandler: tutor cache initialised` + `backend=firestore` | Probed and writable — answers persist |
 | ...same with `backend=memory` | No/unreachable Firestore; cache is per-process only |
 | `tutor cache: hit` | Served without a model call |
+| `anthropic: answered` + `model`, `stop`, `in`, `out`, `thinking` | One model call and its token counts, for cost per call |
+| `tutor: answer cut off, returned but not cached` | An answer hit `TutorMaxTokens`; shown with a note, not cached |
 | `askHandler: tutor budget initialised` + `backend=firestore` | Daily cap counted across all instances |
 | ...same with `backend=memory` | Daily cap counted per instance only (no/unreachable Firestore) |
 | `askHandler: model call rate-limited` | A miss was refused with 429 (per-client or per-instance limit) |

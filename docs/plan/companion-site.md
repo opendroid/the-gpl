@@ -44,7 +44,7 @@ same scope. Change it through a PR when a decision changes.
 | 13 | Content as files in the repo, compiled into the binary (`go:embed`); no CMS, no content database | Versioned, reviewed through PRs, fast | — |
 | 14 | One Cloud Run service (`the-gpl-book`) | No new moving parts | — |
 | 15 | Daily cap of 500 model calls (UTC day), counted in Firestore (`tutor_budget`) | Per-minute limits alone allowed ~28,800 calls/day (≈$164/day worst case on Haiku 4.5). Cloud Run runs up to 20 instances, so an in-memory count would multiply | Traffic needs more; see 16 |
-| 16 | Stay on Haiku 4.5 until Haiku 5.5 passes a test on 20 real questions | Haiku 5.5 is ~10× cheaper per token, but it thinks by default and thinking counts against the current 1,024-token output limit, so answers could be cut off | After the test |
+| 16 | Tutor runs Haiku 5.5 at effort low, 4,096 max output tokens (#98) | Test on 10 cached questions (#96): about 5× cheaper per call than Haiku 4.5 ($0.71 vs $3.53 per 1,000 calls) at similar speed; effort medium cut off 4 of 10 answers. Not 10× because Haiku 5.5 counts the same prompt as 43% more tokens and wrote 1.6× longer answers | Answers get cut off, or a cheaper model ships |
 | 17 | Per-client key = right-most `X-Forwarded-For` entry | Verified live: the domain mapping appends one real address and keeps what the client sent in front | A load balancer is added |
 
 ## Deployment facts (checked 2026-12-21)
@@ -65,20 +65,23 @@ same scope. Change it through a PR when a decision changes.
 | Cloud Run | $0 | $0 (0.24M req; 2M free) | ~$0.16 (2.4M req) |
 | Firestore | $0 | $0 | $0 (~2K reads/day; 50K free) |
 | Logging, Secret Manager | $0 | $0 | $0 (50 GiB logs free) |
-| Claude tutor (Haiku 4.5) | ~$0 | ~$9 | cap binds at 500/day: ≤ $85 |
+| Claude tutor (Haiku 5.5) | ~$0 | ~$2 | cap binds at 500/day: ~$11, ≤ $32 |
 
-Assumptions: 8 HTTP requests per visit; 10% of visitors ask 2 questions; half miss the cache;
-500 output tokens on average. Worst case per model call is ~$0.0057, from an estimated ~566
-input tokens (not counted with the API) and 1,024 max output tokens, at $1/$5 per million
-tokens. At 10K daily visitors the cap would refuse some questions; Haiku 5.5 (decision 16)
-would allow a higher cap for about the same spend.
+Assumptions: 8 HTTP requests per visit; 10% of visitors ask 2 questions; half miss the cache.
+A model call costs $0.00071 on average, measured on Haiku 5.5 in #96 (before the prompt asked
+for shorter answers). Worst case per call is ~$0.0021: about 807 input tokens (566 estimated on
+Haiku 4.5, times the measured 1.43 for Haiku 5.5) and 4,096 max output tokens, at $0.10/$0.50
+per million tokens. On Haiku 4.5 these were ~$9/month at 1K visitors and ≤ $85 at the cap. At
+10K daily visitors the cap would refuse some questions; the old worst-case spend ($2.84/day)
+would now cover about 1,300 calls a day.
 
 ## Build order
 
 | Phase | Work | Est. | Status |
 |---|---|---|---|
-| A | Daily cap in Firestore; right-most client IP | 3 h | This PR |
-| A | Haiku 5.5 test on 20 cached questions | | Needs API key and an OK to spend (cents) |
+| A | Daily cap in Firestore; right-most client IP | 3 h | Done (#95) |
+| A | Haiku 5.5 test on cached questions | 1 h | Done (#96; 10 questions in the cache) |
+| A | Switch the tutor to Haiku 5.5 | 1 h | #98 |
 | A | `/modern` page: book vs. now, by chapter and Go release | 6 h | Next |
 | A | Search Console, generated sitemap, RSS | 1 h | Next |
 | — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | |
