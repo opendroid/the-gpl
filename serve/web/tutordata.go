@@ -47,6 +47,11 @@ var chapterPrompts = map[string][]Prompt{
 		{"complex numbers", "How do I work with complex numbers, like in the Mandelbrot demo?"},
 		{"floating point", "How do floating-point precision issues show up in Go?"},
 	},
+	"4": {
+		{"arrays vs slices", "What's the difference between an array and a slice in Go?"},
+		{"nil map", "What happens when I read from or write to a nil map?"},
+		{"JSON struct tags", "How do struct tags control field names when marshalling JSON?"},
+	},
 	"5": {
 		{"variadic functions", "How do variadic functions work in Go?"},
 		{"closures", "What is a closure and when is it useful?"},

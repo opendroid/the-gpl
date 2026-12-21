@@ -22,7 +22,7 @@
              Passwords, 1Password, LastPass, Bitwarden, Dashlane) from offering to
              autofill this free-text question box. -->
         <form class="chat-form" id="chatForm" onsubmit="return sendQuestion()" autocomplete="off" data-form-type="other">
-            <textarea id="questionInput" rows="2" placeholder="Ask anything about Go — or pick a suggestion below." autocomplete="off" data-form-type="other" data-1p-ignore data-lpignore="true" data-bwignore required></textarea>
+            <textarea id="questionInput" rows="2" maxlength="500" placeholder="Ask anything about Go — or pick a suggestion below." autocomplete="off" data-form-type="other" data-1p-ignore data-lpignore="true" data-bwignore required></textarea>
             <div class="chat-chips" id="chatChips"></div>
             <div class="chat-actions">
                 <select id="chapterSelect">
@@ -30,6 +30,7 @@
                     <option value="1">Chapter 1</option>
                     <option value="2">Chapter 2</option>
                     <option value="3">Chapter 3</option>
+                    <option value="4">Chapter 4</option>
                     <option value="5">Chapter 5</option>
                     <option value="6">Chapter 6</option>
                     <option value="7">Chapter 7</option>
