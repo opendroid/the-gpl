@@ -8,6 +8,7 @@
             <!-- Desktop nav. . is the Active page string. -->
             <nav class="site-nav">
                 <a class="nav-pill{{if eq . "chapters"}} active{{end}}" href="/chapters">Chapters</a>
+                <a class="nav-pill{{if eq . "modern"}} active{{end}}" href="/modern">Modern Go</a>
                 <a class="nav-pill{{if eq . "demos" "lis" "mandel" "mandelbw" "sinc" "egg" "valley" "sq"}} active{{end}}" href="/demos">Demos</a>
                 <a class="nav-pill{{if eq . "ask"}} active{{end}}" href="/ask-page">Tutor</a>
                 <a class="nav-pill{{if eq . "about"}} active{{end}}" href="/about">About</a>
@@ -19,6 +20,7 @@
         <!-- Mobile sheet -->
         <div class="nav-sheet" id="navSheet">
             <a class="nav-pill{{if eq . "chapters"}} active{{end}}" href="/chapters">Chapters</a>
+            <a class="nav-pill{{if eq . "modern"}} active{{end}}" href="/modern">Modern Go</a>
             <a class="nav-pill{{if eq . "demos" "lis" "mandel" "mandelbw" "sinc" "egg" "valley" "sq"}} active{{end}}" href="/demos">Demos</a>
             <a class="nav-pill{{if eq . "ask"}} active{{end}}" href="/ask-page">Tutor</a>
             <a class="nav-pill{{if eq . "about"}} active{{end}}" href="/about">About</a>

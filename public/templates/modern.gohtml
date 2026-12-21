@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Modern Go: what changed since the book (Go {{.BookGo}} → {{.LatestGo}}) — The GPL</title>
+    <meta name="description" content="{{.Count}} changes to Go since The Go Programming Language (Go {{.BookGo}}), in the book's chapter order. Each comes with the release that brought it and an example tested on {{.Toolchain}}.">
+    {{template "head"}}
+    <link rel="stylesheet" href="/public/css/redesign/modern.css">
+</head>
+<body>
+{{template "navflex" .Active}}
+<main role="main">
+    <section class="container-960 fade-up modern-section">
+        <div class="kicker">// the book, updated</div>
+        <h1>Modern Go</h1>
+        <p class="lede modern-lede"><em>The Go Programming Language</em> teaches Go {{.BookGo}}. Go {{.LatestGo}} came {{.Releases}} releases later. Here are {{.Count}} changes that touch what the book teaches, in its chapter order, each with the release that brought it.</p>
+        <p class="modern-proof">Every example below is a Go example or test in <a href="https://github.com/opendroid/the-gpl/tree/master/modern" rel="noopener">modern/</a>. <code>go test</code> compiles and runs each one before every deploy, and the output shown is the output it checks. Built and tested with {{.Toolchain}}.</p>
+        <p class="modern-fix">Updating old code? Since Go 1.26, <code>go fix ./...</code> rewrites code to use modern idioms and APIs, several of them on this page. <a href="https://go.dev/doc/go1.26#go-command" rel="noopener">Go 1.26 notes</a></p>
+
+        <nav class="modern-toc" aria-label="Chapters">
+            {{range .Chapters}}
+            <a class="modern-toc-item" href="#ch{{.Number}}">
+                <span class="modern-toc-no">{{printf "%02d" .Number}}</span>
+                <span class="modern-toc-title">{{.Title}}</span>
+                <span class="modern-toc-count">{{len .Changes}}</span>
+            </a>
+            {{end}}
+        </nav>
+
+        <details class="modern-releases">
+            <summary>By Go release</summary>
+            <dl>
+                {{range .ByRelease}}
+                <dt><a href="{{.Notes}}" rel="noopener">Go {{.Go}}</a></dt>
+                <dd>{{range $i, $c := .Changes}}{{if $i}} · {{end}}<a href="#{{$c.ID}}">{{$c.TitleHTML}}</a>{{end}}</dd>
+                {{end}}
+            </dl>
+        </details>
+
+        {{range .Chapters}}
+        <section class="modern-chapter" id="ch{{.Number}}">
+            <div class="modern-chapter-head">
+                <h2><span class="modern-chapter-no">{{printf "%02d" .Number}}</span> {{.Title}}</h2>
+                <a class="modern-chapter-src" href="{{.Source}}" rel="noopener">examples</a>
+            </div>
+            {{range .Changes}}
+            <article class="mc" id="{{.ID}}">
+                <div class="mc-meta">
+                    <span class="badge badge-tag">Go {{.Go}}</span>
+                    <span class="badge badge-route" title="Book section">§{{.Section}}</span>
+                </div>
+                <h3 class="mc-title"><a href="#{{.ID}}">{{.TitleHTML}}</a></h3>
+                <div class="mc-compare">
+                    <div class="mc-then">
+                        <div class="mc-label">Before Go {{.Go}}</div>
+                        <p>{{.BeforeHTML}}</p>
+                    </div>
+                    <div class="mc-now">
+                        <div class="mc-label">Since Go {{.Go}}</div>
+                        <p>{{.NowHTML}}</p>
+                    </div>
+                </div>
+                {{with .Code}}<pre class="mc-code"><code>{{.}}</code></pre>{{end}}
+                {{with .Output}}<div class="mc-label">Output</div>
+                <pre class="mc-output">{{.}}</pre>{{end}}
+                {{with .Shell}}<div class="mc-label">Shell</div>
+                <pre class="mc-code mc-shell">{{.}}</pre>{{end}}
+                <a class="mc-notes" href="{{.NotesURL}}" rel="noopener">Go {{.Go}} release notes</a>
+            </article>
+            {{end}}
+        </section>
+        {{end}}
+    </section>
+</main>
+{{template "footer"}}
+</body>
+</html>

@@ -3,7 +3,7 @@
 > Go learning repository: worked examples and exercises from "The Go Programming Language" by Donovan & Kernighan.
 
 Module: github.com/opendroid/the-gpl
-Language: Go 1.25
+Language: Go 1.27
 License: AGPL-3.0
 Live site: https://the-gpl.com
 Source: https://github.com/opendroid/the-gpl
@@ -36,6 +36,7 @@ Source: https://github.com/opendroid/the-gpl
 - [/sq](https://the-gpl.com/sq) — 3-D square surface (SVG)
 - [/search?q=...&Timeout=3s](https://the-gpl.com/search) — Parallel web search
 - [/chapters](https://the-gpl.com/chapters) — All book chapters overview
+- [/modern](https://the-gpl.com/modern) — What changed in Go since the book (Go 1.5), by chapter and release, with tested examples
 - [/ask-page](https://the-gpl.com/ask-page) — AI Go Tutor chat UI (Claude-powered)
 - [/ask?q=...&chapter=N](https://the-gpl.com/ask) — AI tutor JSON API
 - [/who](https://the-gpl.com/who) — Repository info (JSON)
@@ -62,7 +63,7 @@ the-gpl stt --port=9999             # Speech-to-text from RTP stream
 
 - `serve/web` — HTTP handlers, HTML templates, static file serving
 - `chapter1/lissajous` — Lissajous GIF generator
-- `chapter1/aitutor` — Claude-powered Go tutor (wraps Anthropic SDK, answers chapter questions)
+- `aitutor` — `tutor` CLI command for the Claude-powered Go tutor
 - `chapter1/bot` — Dialogflow conversational agent
 - `chapter1/livecaption` — Google Speech-to-Text over RTP/UDP
 - `chapter3` — Mandelbrot and 3-D surface renderers
@@ -71,6 +72,7 @@ the-gpl stt --port=9999             # Speech-to-text from RTP stream
 - `chapter8/search` — Parallel web search (Google, Bing)
 - `chapter9` — sync.Mutex, sync.RWMutex, sync.Once concurrency patterns
 - `cmd` — Cobra CLI root and subcommands
+- `modern` — Changes to Go since the book, with example tests (data behind /modern)
 
 ## Build and Run
 

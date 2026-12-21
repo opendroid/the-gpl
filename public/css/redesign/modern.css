@@ -1,0 +1,129 @@
+/* the-gpl redesign — /modern. */
+
+.modern-section { padding-top: clamp(40px, 6vw, 72px); padding-bottom: clamp(40px, 6vw, 72px); }
+.modern-lede { margin-top: 16px; }
+.modern-proof, .modern-fix { margin-top: 14px; font-size: 14px; color: var(--muted); max-width: 72ch; }
+.modern-fix {
+    background: var(--accent-tint);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    color: var(--ink);
+}
+.modern-section code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    background: var(--hairline);
+    border-radius: 4px;
+    padding: 1px 5px;
+}
+
+/* chapter jump list */
+.modern-toc {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 8px;
+}
+.modern-toc-item {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    color: inherit;
+    font-size: 14px;
+}
+.modern-toc-item:hover { color: inherit; border-color: var(--accent); }
+.modern-toc-no { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+.modern-toc-title { flex: 1; }
+.modern-toc-count { font-family: var(--mono); font-size: 12px; color: var(--faint); }
+
+/* by-release index */
+.modern-releases {
+    margin-top: 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    font-size: 14px;
+}
+.modern-releases summary { cursor: pointer; font-weight: 600; }
+.modern-releases dl {
+    margin: 12px 0 0;
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 8px 16px;
+}
+.modern-releases dt { font-family: var(--mono); white-space: nowrap; }
+.modern-releases dd { margin: 0; line-height: 1.6; }
+
+/* chapters */
+.modern-chapter { margin-top: 56px; scroll-margin-top: 80px; }
+.modern-chapter-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+}
+.modern-chapter-no { font-family: var(--mono); color: var(--accent); margin-right: 6px; }
+.modern-chapter-src { font-family: var(--mono); font-size: 13px; }
+
+/* one change */
+.mc {
+    margin-top: 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px;
+    scroll-margin-top: 80px;
+}
+.mc:target { border-color: var(--accent); }
+.mc-meta { display: flex; gap: 8px; }
+.mc-title { margin-top: 12px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.mc-title a { color: inherit; }
+.mc-title a:hover { color: var(--accent); }
+.mc-compare {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.mc-then, .mc-now { border-radius: var(--radius-md); padding: 12px 14px; font-size: 14px; }
+.mc-then { background: var(--panel-alt); border: 1px solid var(--hairline); color: var(--muted); }
+.mc-now { background: var(--accent-tint); }
+.mc-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 14px 0 6px;
+}
+.mc-then .mc-label, .mc-now .mc-label { margin-top: 0; }
+.mc-now .mc-label { color: var(--accent); }
+.mc pre {
+    margin: 14px 0 0;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    tab-size: 4;
+}
+.mc-code { background: var(--code-bg); color: var(--code-val); }
+.mc-code code { background: none; padding: 0; font-size: inherit; color: inherit; }
+.mc-output { background: var(--panel-alt); border: 1px solid var(--border); color: var(--ink); }
+.mc-label + pre { margin-top: 0; }
+.mc-notes { display: inline-block; margin-top: 14px; font-size: 13px; }
+
+@media (max-width: 640px) {
+    .mc { padding: 18px 16px; }
+    .mc-compare { grid-template-columns: 1fr; }
+    .modern-releases dl { grid-template-columns: 1fr; gap: 2px; }
+    .modern-releases dd { margin-bottom: 8px; }
+}

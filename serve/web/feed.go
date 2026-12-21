@@ -16,9 +16,17 @@ type FeedItem struct {
 }
 
 // feedItems are site updates, newest first; Test_feedItems checks the order.
-// Add one when a page or feature that readers would care about ships. Each
-// item's guid is its link plus its date, so a page can be announced again later.
+// Add one when a page or feature that readers would care about ships, dated
+// after every item already served: the feed's Last-Modified is the newest
+// date, so an item that shares it never reaches a reader who already got it.
+// Each item's guid is its link plus its date, so a page can be announced again later.
 var feedItems = []FeedItem{
+	{
+		Title:       "Modern Go: what changed since the book",
+		Path:        "/modern",
+		Description: "46 changes to Go since the book's Go 1.5, filed under its chapters. Each names the release that brought it and comes with an example that go test runs.",
+		Published:   feedDate(2026, time.December, 22),
+	},
 	{
 		Title:       "The AI tutor covers chapter 4",
 		Path:        "/ask-page",

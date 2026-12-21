@@ -1,6 +1,10 @@
 package web
 
-import "html/template"
+import (
+	"html/template"
+
+	"github.com/opendroid/the-gpl/modern"
+)
 
 // Active defines current active page, one of enums
 type Active string
@@ -32,6 +36,8 @@ const (
 	Home Active = "home"
 	// Demos lists the interactive demos
 	Demos Active = "demos"
+	// Modern lists what changed in Go since the book
+	Modern Active = "modern"
 )
 
 // IndexPageData contains Active Page name and Data for the index page
@@ -155,6 +161,40 @@ type AskPageData struct {
 	PromptsJSON template.JS
 }
 
+// ModernChange is one change as /modern shows it. The HTML fields hold the
+// prose fields escaped, with each `backquoted` span set as code.
+type ModernChange struct {
+	modern.Change
+	TitleHTML, BeforeHTML, NowHTML template.HTML
+}
+
+// ModernChapter is one book chapter on /modern and the changes filed under it.
+type ModernChapter struct {
+	Number  int
+	Title   string
+	Source  string // GitHub URL of the file holding the chapter's examples
+	Changes []ModernChange
+}
+
+// ModernRelease is one Go release in the by-release index on /modern.
+type ModernRelease struct {
+	Go      string
+	Notes   string // URL of the release notes
+	Changes []ModernChange
+}
+
+// ModernPageData is the template data for /modern.
+type ModernPageData struct {
+	Active    string
+	BookGo    string // the Go release the book covers
+	LatestGo  string // the newest Go release with a change on the page
+	Releases  int    // number of releases after BookGo, up to LatestGo
+	Count     int    // number of changes on the page
+	Toolchain string // the Go that built and tested this binary, e.g. "go1.27.5"
+	Chapters  []ModernChapter
+	ByRelease []ModernRelease // newest release first
+}
+
 // Template names and Page headings
 const (
 	// IndexPage entry point go HTML page
@@ -169,6 +209,8 @@ const (
 	HomePage = "home.gohtml"
 	// DemosPage lists the interactive demos
 	DemosPage = "demos.gohtml"
+	// ModernPage lists what changed in Go since the book
+	ModernPage = "modern.gohtml"
 	// LisMandelPage shows Lissajous and Mandelbrot images
 	LisMandelPage = "lismandel.gohtml"
 	// SurfacesPage shows computed SVG images
