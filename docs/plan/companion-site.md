@@ -83,9 +83,9 @@ would now cover about 1,300 calls a day.
 | A | Haiku 5.5 test on cached questions | 1 h | Done (#96; 10 questions in the cache) |
 | A | Switch the tutor to Haiku 5.5 | 1 h | Done (#98) |
 | A | Search Console, generated sitemap, RSS | 1 h | Done (#100) |
-| A | `/modern` page: book vs. now, by chapter and Go release | 6 h | #103 |
-| — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | |
-| B | Drill harness in CI (each drill runs with its own `go.mod`, shown output must match) | 4 h | |
+| A | `/modern` page: book vs. now, by chapter and Go release | 6 h | Done (#104), live 2026-12-21 |
+| — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | Due about 2027-01-11. On 2026-12-21 the user chose to build the drill harness in parallel; the rest of phase B still waits |
+| B | Drill harness in CI (each drill runs with its own `go.mod`, shown output must match) | 4 h | #105 (started before the checkpoint) |
 | B | Chapter page template; chapters 5, 8, 9 | 6 h | |
 | B | 30 drills (write + review) | 9 h | |
 | B | Time-layout tool | 3 h | |
@@ -98,8 +98,11 @@ would now cover about 1,300 calls a day.
   broken before ([golang/go#65081](https://golang.org/issue/65081)). Fallback: click Share by hand
   and store the ID in the drill file.
 - **Version-dependent drills:** the loop-variable drill needs its own `go.mod`. Verified on Go
-  1.27.5: `go 1.21` prints `3 3 3`, `go 1.22` prints `0 1 2`.
+  1.27.5: `go 1.21` prints `3 3 3`, `go 1.22` prints `0 1 2`. Every drill runs under the latest
+  Go; a drill lists an older go line only when comparing with it is the point (#105).
 - **Build time:** the Dockerfile runs `go test ./...`, so drill tests make image builds slower.
+  Measured in #105 with 2 drills (3 runs of `go run`): 0.35 s with a warm build cache, 8.7 s with
+  a cold one, which also compiles the standard-library packages the drills import.
 - **Per-instance limits:** the per-minute limits live in each instance's memory (up to 20
   instances). The daily cap is the hard ceiling, and it lives in Firestore.
 - **Copyright:** summaries and code in our own words; cite exercises by number; never paste the
