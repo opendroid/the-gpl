@@ -1,9 +1,10 @@
 // Command tutorcompare replays recent tutor questions from the Firestore answer
-// cache against Claude Haiku 4.5 and Claude Haiku 5.5, and writes the answers,
-// stop reasons, tokens, latency and cost side by side to one HTML file.
+// cache against the production request (clients.TutorMessageParams) and a
+// baseline, Haiku 4.5 as it ran before #98, and writes the answers, stop
+// reasons, tokens, latency and cost side by side to one HTML file.
 //
-// It is an offline decision aid for a model switch (issue #96), not part of the
-// server. It calls the Anthropic API with the caller's own credentials (the SDK
+// It is an offline decision aid for model and prompt changes (#96), not part of
+// the server. It calls the Anthropic API with the caller's own credentials (the SDK
 // reads ANTHROPIC_API_KEY first) and reads Firestore with Application Default
 // Credentials. Run it from the repository root, because importing serve/web
 // parses public/templates at start-up. With GOOGLE_APPLICATION_CREDENTIALS set
@@ -20,7 +21,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"strings"
 	"sync"
 	"time"
 
@@ -31,27 +31,59 @@ import (
 	"github.com/opendroid/the-gpl/serve/web"
 )
 
-// arm is one model configuration under test.
+// arm is one request configuration under test.
 type arm struct {
-	Name      string
+	Name string
+	// Build makes the request for one question. Model, MaxTokens and Effort are
+	// read from what it builds, for the report.
+	Build     func(system, user string) sdk.MessageNewParams
 	Model     sdk.Model
 	MaxTokens int64
-	// Effort, when set, also turns on adaptive thinking. Leave it empty for
-	// Haiku 4.5, which rejects the effort parameter.
-	Effort sdk.OutputConfigEffort
+	Effort    sdk.OutputConfigEffort
 	// InPerM and OutPerM are list prices in USD per million tokens.
 	InPerM, OutPerM float64
 }
 
-// arms are the configurations compared. Haiku 4.5 uses the production settings
-// in clients/anthropic.go. Haiku 5.5 thinks by default and its thinking counts
-// against max_tokens, so it gets a larger limit; the report flags any answer
-// that still hits it. Prices are Anthropic list prices as of 2026-11-03 (Haiku
-// 5.5's are for prompts up to 100K tokens; the tutor's are under 1K).
+// listPrices are Anthropic list prices in USD per million input and output
+// tokens, as of 2026-11-03. Haiku 5.5's are for prompts up to 100K tokens; the
+// tutor's are under 1K.
+var listPrices = map[sdk.Model][2]float64{
+	sdk.ModelClaudeHaiku4_5: {1.00, 5.00},
+	sdk.ModelClaudeHaiku5_5: {0.10, 0.50},
+}
+
+// newArm describes the requests build makes. It panics when the model has no
+// list price, so changing clients.TutorModel without adding its price fails
+// this package's tests instead of reporting a cost of zero.
+func newArm(name string, build func(system, user string) sdk.MessageNewParams) arm {
+	p := build("", "")
+	price, ok := listPrices[p.Model]
+	if !ok {
+		panic(fmt.Sprintf("tutorcompare: no list price for model %q", p.Model))
+	}
+	return arm{
+		Name: name, Build: build,
+		Model: p.Model, MaxTokens: p.MaxTokens, Effort: p.OutputConfig.Effort,
+		InPerM: price[0], OutPerM: price[1],
+	}
+}
+
+// arms are the configurations compared: exactly what production sends, and
+// Haiku 4.5 as it ran before the switch (#98) as a baseline.
 var arms = []arm{
-	{Name: "Haiku 4.5 (production)", Model: sdk.ModelClaudeHaiku4_5, MaxTokens: 1024, InPerM: 1.00, OutPerM: 5.00},
-	{Name: "Haiku 5.5, effort low", Model: sdk.ModelClaudeHaiku5_5, MaxTokens: 2048, Effort: sdk.OutputConfigEffortLow, InPerM: 0.10, OutPerM: 0.50},
-	{Name: "Haiku 5.5, effort medium", Model: sdk.ModelClaudeHaiku5_5, MaxTokens: 2048, Effort: sdk.OutputConfigEffortMedium, InPerM: 0.10, OutPerM: 0.50},
+	newArm("Production", clients.TutorMessageParams),
+	newArm("Haiku 4.5 (before #98)", haiku45Params),
+}
+
+// haiku45Params is the request production sent before #98: Haiku 4.5, no
+// thinking, max_tokens 1024. Haiku 4.5 rejects the effort parameter.
+func haiku45Params(system, user string) sdk.MessageNewParams {
+	return sdk.MessageNewParams{
+		Model:     sdk.ModelClaudeHaiku4_5,
+		MaxTokens: 1024,
+		System:    []sdk.TextBlockParam{{Text: system}},
+		Messages:  []sdk.MessageParam{sdk.NewUserMessage(sdk.NewTextBlock(user))},
+	}
 }
 
 // boundInputTokens is a generous per-call input size used only for the
@@ -168,16 +200,7 @@ func run(ctx context.Context, n int, project, outPath string) error {
 // ask sends one question to one arm and records what came back. Errors are
 // kept in the result so one failed call does not end the run.
 func ask(ctx context.Context, client sdk.Client, a arm, system, user string) result {
-	params := sdk.MessageNewParams{
-		Model:     a.Model,
-		MaxTokens: a.MaxTokens,
-		System:    []sdk.TextBlockParam{{Text: system}},
-		Messages:  []sdk.MessageParam{sdk.NewUserMessage(sdk.NewTextBlock(user))},
-	}
-	if a.Effort != "" {
-		params.Thinking = sdk.ThinkingConfigParamUnion{OfAdaptive: &sdk.ThinkingConfigAdaptiveParam{}}
-		params.OutputConfig = sdk.OutputConfigParam{Effort: a.Effort}
-	}
+	params := a.Build(system, user)
 
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
@@ -193,21 +216,8 @@ func ask(ctx context.Context, client sdk.Client, a arm, system, user string) res
 	r.Out = msg.Usage.OutputTokens
 	r.Thinking = msg.Usage.OutputTokensDetails.ThinkingTokens
 	r.Cost = a.cost(r.In, r.Out)
-	r.Answer = answerText(msg)
+	r.Answer = clients.AnswerText(msg)
 	return r
-}
-
-// answerText joins the text blocks of msg. With thinking on, the first block is
-// a thinking block, so reading Content[0].Text (as clients/anthropic.go does)
-// would return an empty answer.
-func answerText(msg *sdk.Message) string {
-	var b strings.Builder
-	for _, c := range msg.Content {
-		if c.Type == "text" {
-			b.WriteString(c.Text)
-		}
-	}
-	return b.String()
 }
 
 // worstCase is the spend if every call used boundInputTokens of input and hit

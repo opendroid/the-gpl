@@ -20,24 +20,9 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-)
 
-// Test_answerText_skipsThinking checks that a thinking block ahead of the text,
-// as Haiku 5.5 returns with thinking on, does not hide the answer.
-func Test_answerText_skipsThinking(t *testing.T) {
-	var msg sdk.Message
-	require.NoError(t, json.Unmarshal([]byte(`{
-		"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",
-		"content": [
-			{"type": "thinking", "thinking": "", "signature": "sig"},
-			{"type": "text", "text": "A nil map "},
-			{"type": "text", "text": "has no buckets."}
-		],
-		"stop_reason": "end_turn",
-		"usage": {"input_tokens": 10, "output_tokens": 20}
-	}`), &msg))
-	assert.Equal(t, "A nil map has no buckets.", answerText(&msg))
-}
+	"github.com/opendroid/the-gpl/clients"
+)
 
 func Test_arm_cost(t *testing.T) {
 	a := arm{InPerM: 1.00, OutPerM: 5.00}
@@ -132,7 +117,7 @@ func Test_writeReport_escapes(t *testing.T) {
 	assert.NotContains(t, html, "<b>bold</b>")
 	assert.Contains(t, html, `<span class="warn">max_tokens</span>`)
 	assert.Contains(t, html, "(5 thinking)")
-	assert.Contains(t, html, "Haiku 4.5 (production)")
+	assert.Contains(t, html, "Production")
 	assert.True(t, strings.HasPrefix(html, "<!DOCTYPE html>"))
 }
 
@@ -147,22 +132,20 @@ func Test_printSummary(t *testing.T) {
 }
 
 // Test_ask_requestShape sends every arm to a fake Messages endpoint and checks
-// the request each one makes: Haiku 4.5 must get neither thinking nor effort
-// (it rejects effort), and each Haiku 5.5 arm must get adaptive thinking and its
-// effort. It also checks the response is read into the result.
+// the request each one makes. Production must send exactly what
+// clients.TutorMessageParams builds (Haiku 5.5, adaptive thinking, effort low,
+// 4,096 tokens); the Haiku 4.5 baseline must send neither thinking nor effort,
+// which it rejects. It also checks the response is read into the result.
 func Test_ask_requestShape(t *testing.T) {
 	var mu sync.Mutex
-	bodies := map[string]map[string]any{} // effort ("" for none) -> request body
+	bodies := map[string]map[string]any{} // model -> request body
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
 		var body map[string]any
 		_ = json.Unmarshal(raw, &body)
-		effort := ""
-		if oc, ok := body["output_config"].(map[string]any); ok {
-			effort, _ = oc["effort"].(string)
-		}
+		model, _ := body["model"].(string)
 		mu.Lock()
-		bodies[effort] = body
+		bodies[model] = body
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, `{"id":"msg_1","type":"message","role":"assistant","model":"m",
@@ -183,19 +166,37 @@ func Test_ask_requestShape(t *testing.T) {
 		assert.InDelta(t, a.cost(1000, 1000), r.Cost, 1e-12, a.Name)
 	}
 
-	require.Len(t, bodies, len(arms), "one distinct request per arm")
-	h45 := bodies[""]
-	assert.Equal(t, "claude-haiku-4-5", h45["model"])
+	require.Len(t, bodies, len(arms), "one distinct model per arm")
+	prod := bodies["claude-haiku-5-5"]
+	require.NotNil(t, prod)
+	assert.EqualValues(t, 4096, prod["max_tokens"])
+	assert.Equal(t, map[string]any{"type": "adaptive"}, prod["thinking"])
+	assert.Equal(t, map[string]any{"effort": "low"}, prod["output_config"])
+
+	h45 := bodies["claude-haiku-4-5"]
+	require.NotNil(t, h45)
 	assert.EqualValues(t, 1024, h45["max_tokens"])
 	assert.NotContains(t, h45, "thinking")
 	assert.NotContains(t, h45, "output_config")
-	for _, effort := range []string{"low", "medium"} {
-		b := bodies[effort]
-		require.NotNil(t, b, effort)
-		assert.Equal(t, "claude-haiku-5-5", b["model"], effort)
-		assert.Equal(t, map[string]any{"type": "adaptive"}, b["thinking"], effort)
-		assert.EqualValues(t, 2048, b["max_tokens"], effort)
-	}
+}
+
+// Test_arms_productionFollowsClients checks the production arm describes the
+// settings in clients, so the report labels what production really sends.
+func Test_arms_productionFollowsClients(t *testing.T) {
+	p := arms[0]
+	assert.Equal(t, clients.TutorModel, p.Model)
+	assert.EqualValues(t, clients.TutorMaxTokens, p.MaxTokens)
+	assert.Equal(t, clients.TutorEffort, p.Effort)
+	assert.Equal(t, clients.TutorMessageParams("s", "u"), p.Build("s", "u"))
+}
+
+// Test_newArm_needsAPrice checks a model without a list price is caught.
+func Test_newArm_needsAPrice(t *testing.T) {
+	assert.Panics(t, func() {
+		newArm("x", func(string, string) sdk.MessageNewParams {
+			return sdk.MessageNewParams{Model: "claude-unpriced"}
+		})
+	})
 }
 
 // Test_ask_errorKept checks that an API error is recorded in the result rather

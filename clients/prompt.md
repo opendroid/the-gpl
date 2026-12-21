@@ -45,7 +45,7 @@ List common misunderstandings or pitfalls.
 ## Related concepts
 Mention related Go concepts from the book that the student should study next.
 
-Keep explanations concise and technically accurate.
+Keep explanations concise and technically accurate. Aim for about 400–500 words in total, and leave out any section that adds nothing for this question.
 
 Prefer simple examples over clever ones.
 

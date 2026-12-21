@@ -2,6 +2,7 @@ package clients
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 )
@@ -18,7 +19,8 @@ type Asker interface {
 // one cache and one policy, instead of each reimplementing hit/miss handling.
 //
 // Cache failures are never fatal: a failed Get is treated as a miss and a failed
-// Put is logged, so the tutor keeps answering when the cache is unavailable.
+// Put is logged, so the tutor keeps answering when the cache is unavailable. An
+// answer cut off at the output limit (ErrTruncated) is returned but not cached.
 type CachingAsker struct {
 	inner Asker
 	cache TutorCache
@@ -44,6 +46,12 @@ func (c *CachingAsker) Ask(ctx context.Context, question, chapter, chapterContex
 	}
 
 	answer, err := c.inner.Ask(ctx, question, chapterContext)
+	if errors.Is(err, ErrTruncated) && answer != "" {
+		// Show what was written, but keep it out of the cache so a later ask of
+		// the same question can get a complete answer.
+		slog.Warn("tutor: answer cut off, returned but not cached", "chapter", chapter, "err", err)
+		return answer, false, nil
+	}
 	if err != nil {
 		return "", false, err
 	}
