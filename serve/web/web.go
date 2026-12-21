@@ -106,12 +106,13 @@ func init() {
 	handlers["/ask"] = askHandler
 
 	// SEO and AI crawler related
-	handlers[llmsTxt] = fileHandler("public/llms.txt")
-	handlers[robotsTxt] = fileHandler("public/robots.txt")
-	handlers[sitemapXML] = fileHandler("public/sitemap.xml")
-	handlers[favicon] = fileHandler("public/images/icons/favicon-16x16.png")
-	handlers[favicon16] = fileHandler("public/images/icons/favicon-16x16.png")
-	handlers[favicon32] = fileHandler("public/images/icons/favicon-32x32.png")
+	handlers[llmsTxt] = fileHandler("public/llms.txt", maxAgeSiteFiles)
+	handlers[robotsTxt] = fileHandler("public/robots.txt", maxAgeSiteFiles)
+	handlers[sitemapXML] = sitemapHandler
+	handlers[feedXML] = feedHandler
+	handlers[favicon] = fileHandler("public/images/icons/favicon-16x16.png", maxAgeIcons)
+	handlers[favicon16] = fileHandler("public/images/icons/favicon-16x16.png", maxAgeIcons)
+	handlers[favicon32] = fileHandler("public/images/icons/favicon-32x32.png", maxAgeIcons)
 }
 
 // Start a server that hosts pages:
