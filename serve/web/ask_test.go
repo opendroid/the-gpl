@@ -3,10 +3,14 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"golang.org/x/time/rate"
 
 	"github.com/opendroid/the-gpl/clients"
 	clientsMock "github.com/opendroid/the-gpl/mocks/clients"
@@ -90,4 +94,72 @@ func Test_askHandler_missingQuery(t *testing.T) {
 	var resp askResp
 	assert.NoError(t, json.Unmarshal(rr.Body.Bytes(), &resp))
 	assert.NotEmpty(t, resp.Error)
+}
+
+// Test_askHandler_tooLong: a question over maxQuestionRunes → 400, model not called.
+func Test_askHandler_tooLong(t *testing.T) {
+	inner := &fakeAsker{answer: "unused"}
+	withAsker(t, inner, newModelLimiter())
+	long := strings.Repeat("é", maxQuestionRunes+1) // multi-byte: counts runes, not bytes
+	rr := serve(t, askHandler, "/ask?q="+url.QueryEscape(long))
+	assert.Equal(t, 400, rr.Code)
+	assert.Equal(t, 0, inner.calls)
+
+	ok := strings.Repeat("é", maxQuestionRunes)
+	rr = serve(t, askHandler, "/ask?q="+url.QueryEscape(ok))
+	assert.Equal(t, 200, rr.Code, "exactly maxQuestionRunes is accepted")
+}
+
+// Test_askHandler_unknownChapter: a chapter outside bookChapters → 400.
+func Test_askHandler_unknownChapter(t *testing.T) {
+	inner := &fakeAsker{answer: "unused"}
+	withAsker(t, inner, newModelLimiter())
+	for _, ch := range []string{"0", "10", "abc", "4 "} {
+		rr := serve(t, askHandler, "/ask?q=hi&chapter="+url.QueryEscape(ch))
+		assert.Equal(t, 400, rr.Code, "chapter %q", ch)
+	}
+	assert.Equal(t, 0, inner.calls)
+
+	rr := serve(t, askHandler, "/ask?q=hi&chapter=4")
+	assert.Equal(t, 200, rr.Code, "chapter 4 is valid")
+}
+
+// Test_askHandler_rateLimited: a refused model call → 429 with Retry-After.
+func Test_askHandler_rateLimited(t *testing.T) {
+	inner := &fakeAsker{answer: "unused"}
+	m := newModelLimiter()
+	m.global = rate.NewLimiter(0, 0) // refuse every model call
+	withAsker(t, inner, m)
+
+	rr := serve(t, askHandler, "/ask?q=What+is+a+map%3F")
+	assert.Equal(t, 429, rr.Code)
+	assert.Equal(t, "60", rr.Header().Get("Retry-After"))
+	var resp askResp
+	assert.NoError(t, json.Unmarshal(rr.Body.Bytes(), &resp))
+	assert.NotEmpty(t, resp.Error)
+	assert.Equal(t, 0, inner.calls)
+}
+
+// Test_askHandler_internalErrorHidden: the client gets a generic message, not
+// the underlying error text.
+func Test_askHandler_internalErrorHidden(t *testing.T) {
+	inner := &fakeAsker{err: errors.New("secret manager: permission denied on projects/the-gpl")}
+	withAsker(t, inner, newModelLimiter())
+
+	rr := serve(t, askHandler, "/ask?q=What+is+a+map%3F")
+	assert.Equal(t, 500, rr.Code)
+	var resp askResp
+	assert.NoError(t, json.Unmarshal(rr.Body.Bytes(), &resp))
+	assert.NotEmpty(t, resp.Error)
+	assert.NotContains(t, resp.Error, "secret")
+	assert.NotContains(t, resp.Error, "projects/")
+}
+
+// withAsker swaps the package-level tutor for one that sends misses through
+// limitedAsker to inner, with an empty in-memory cache.
+func withAsker(t *testing.T, inner clients.Asker, m *modelLimiter) {
+	t.Helper()
+	orig := tutor
+	tutor = clients.NewCachingAsker(&limitedAsker{inner: inner, lim: m}, clients.NewMemoryTutorCache())
+	t.Cleanup(func() { tutor = orig })
 }

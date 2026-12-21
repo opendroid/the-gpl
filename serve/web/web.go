@@ -9,10 +9,14 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/opendroid/the-gpl/chapter1/lissajous"
 	"github.com/opendroid/the-gpl/chapter3"
@@ -37,14 +41,16 @@ var (
 // Firestore-backed when GOOGLE_CLOUD_PROJECT is set and in-memory otherwise, and
 // is given context.Background so its client outlives the request that built it.
 // The model client behind LazyGateway is deferred further still, so cache hits
-// are served even when no API key is available.
+// are served even when no API key is available. Model calls (cache misses only)
+// pass through limitedAsker, which enforces per-client and global rate limits.
 func tutorAsker() *clients.CachingAsker {
 	tutorMu.Lock()
 	defer tutorMu.Unlock()
 	if tutor == nil {
 		cache, backend := clients.NewTutorCache(context.Background())
 		slog.Info("askHandler: tutor cache initialised", "backend", backend)
-		tutor = clients.NewCachingAsker(clients.NewLazyGateway(), cache)
+		limited := &limitedAsker{inner: clients.NewLazyGateway(), lim: newModelLimiter()}
+		tutor = clients.NewCachingAsker(limited, cache)
 	}
 	return tutor
 }
@@ -165,24 +171,66 @@ type askResponse struct {
 // (same normalized question + chapter) are served from the tutor cache without
 // calling the model. The selected chapter is passed to the model as context.
 //
+// Questions longer than maxQuestionRunes and unknown chapters are rejected with
+// 400. Model calls are rate-limited per client and globally (see ratelimit.go);
+// a refused call returns 429 with Retry-After. Internal errors are logged in
+// full but reported to the client only as a generic message.
+//
 // GET /ask?q=<question>&chapter=<N>
 // Returns JSON: {"answer": "...", "cached": bool}  or  {"error": "..."}
 func askHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	q := r.URL.Query().Get("q")
-	if q == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		_ = json.NewEncoder(w).Encode(askResponse{Error: "q parameter is required"})
+	if strings.TrimSpace(q) == "" {
+		writeAskError(w, http.StatusBadRequest, "q parameter is required")
+		return
+	}
+	if utf8.RuneCountInString(q) > maxQuestionRunes {
+		writeAskError(w, http.StatusBadRequest,
+			fmt.Sprintf("question is too long: keep it under %d characters", maxQuestionRunes))
 		return
 	}
 	chapter := r.URL.Query().Get("chapter")
+	if !validChapter(chapter) {
+		writeAskError(w, http.StatusBadRequest, "unknown chapter")
+		return
+	}
 
-	answer, cached, err := tutorAsker().Ask(r.Context(), q, chapter, chapterContext(chapter))
-	if err != nil {
+	ctx := withClient(r.Context(), clientIP(r))
+	answer, cached, err := tutorAsker().Ask(ctx, q, chapter, chapterContext(chapter))
+	switch {
+	case errors.Is(err, errRateLimited):
+		slog.Warn("askHandler: model call rate-limited", "chapter", chapter)
+		w.Header().Set("Retry-After", "60")
+		writeAskError(w, http.StatusTooManyRequests,
+			"The tutor is busy right now. Please try again in a minute.")
+		return
+	case err != nil:
 		slog.Error("askHandler: tutor error", "err", err)
-		w.WriteHeader(http.StatusInternalServerError)
-		_ = json.NewEncoder(w).Encode(askResponse{Error: err.Error()})
+		writeAskError(w, http.StatusInternalServerError,
+			"The tutor could not answer right now. Please try again later.")
 		return
 	}
 	_ = json.NewEncoder(w).Encode(askResponse{Answer: answer, Cached: cached})
+}
+
+// writeAskError writes status and a JSON error body for /ask.
+func writeAskError(w http.ResponseWriter, status int, msg string) {
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(askResponse{Error: msg})
+}
+
+// validChapter reports whether chapter is "" (no chapter) or the number of a
+// chapter in bookChapters. The chapter scopes the cache key, so accepting any
+// value would let a caller mint unlimited cache entries.
+func validChapter(chapter string) bool {
+	if chapter == "" {
+		return true
+	}
+	for _, c := range bookChapters {
+		if strconv.Itoa(c.Number) == chapter {
+			return true
+		}
+	}
+	return false
 }

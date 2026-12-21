@@ -92,7 +92,7 @@ a question answered on the site is free from the CLI and vice versa.
 askHandler (serve/web/web.go)  ─┐
                                 ├─► clients.CachingAsker ─► clients.TutorCache
 tutor CLI (aitutor/cli.go)     ─┘         │                  (Firestore | memory)
-                                          └─► clients.LazyGateway ─► Gateway.Ask ─► Claude
+                                          └─► [limitedAsker, web only] ─► clients.LazyGateway ─► Gateway.Ask ─► Claude
 ```
 
 - **`clients.CachingAsker`** (`clients/tutor.go`) is the only place caching happens.
@@ -111,6 +111,14 @@ tutor CLI (aitutor/cli.go)     ─┘         │                  (Firestore | 
   only as long as the process. `NewTutorCache` **probes** the database before
   reporting `firestore`, because `firestore.NewClient` never contacts the server and
   would otherwise report success against a project with no database at all.
+- **Limits on `/ask`** (`serve/web/ratelimit.go`): questions over 500 characters and
+  chapters not in `bookChapters` get 400. Model calls only (cache misses) are rate-limited,
+  per client (burst 5, then 1 per 12 s) and globally (burst 20, then 1 per 3 s); a refused
+  call gets 429 with `Retry-After`. `limitedAsker` is an `Asker` decorator between
+  `CachingAsker` and the gateway, so cache hits are never limited and the `Asker` seam is
+  unchanged. The per-client key is the first `X-Forwarded-For` entry, which a client can
+  spoof; the global limit is the real ceiling on spend. The CLI is not limited.
+- **Errors**: `/ask` logs the full error but returns only a generic message to the browser.
 - **Cache failures are never fatal**: a failed `Get` is treated as a miss, a failed
   `Put` is logged and the answer still returned.
 - **Chapter data** (`serve/web/tutordata.go`): `bookChapters` is the single source of
@@ -154,6 +162,7 @@ is visible while the site still works rather than only when a fallback is remove
 | `askHandler: tutor cache initialised` + `backend=firestore` | Probed and writable — answers persist |
 | ...same with `backend=memory` | No/unreachable Firestore; cache is per-process only |
 | `tutor cache: hit` | Served without a model call |
+| `askHandler: model call rate-limited` | A miss was refused with 429 (per-client or global limit) |
 | `anthropic key: read from Secret Manager` | Key came from `ANTHROPIC_API_KEY` secret |
 | `anthropic key: read from environment` | Secret Manager unavailable; env fallback in use |
 
