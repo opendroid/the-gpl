@@ -79,7 +79,8 @@ the-gpl server --port=8080   # start web server
 - **Single binary**: `main.go` wires cobra commands from all chapters + the web server.
 - **Web server** (`serve/web/`): `Start()` in `web.go` registers all `http.HandleFunc` entries defined in `handlers` map; templates are in `webtpl.go`; page-data types in `pagedata.go`; home/demos static data in `demodata.go`.
 - **Theme**: `public/css/redesign/` is the only theme (light, JetBrains Mono + Helvetica), linked from `head.gohtml`. The previous dark theme (`public/css/initial/`) was removed; recover it from git history if ever needed.
-- **Cloud Run**: deployed as a single container (`Dockerfile`, `cloudbuild.yaml`) with one instance — no shared state concerns between replicas. The one piece of state that does outlive a container is the tutor answer cache in Firestore (see below).
+- **Cloud Run**: service `the-gpl-book` in `us-central1`, built from `Dockerfile` and deployed by a Cloud Build trigger on merge to `master` (`cloudbuild.yaml` only builds the image). It scales to **up to 20 instances** (`maxScale: 20`, concurrency 80, checked 2026-12-21), so in-memory state such as the `/ask` rate limiters is per instance. State shared across instances lives in Firestore: the tutor answer cache and the daily model-call budget (see below). `the-gpl.com` is a Cloud Run domain mapping, with no load balancer.
+- **Product plan**: `docs/plan/companion-site.md` records the 2026-12-21 decisions (scope, MVP, costs, build order). Keep new site work within it, or change the plan through a PR.
 - **External APIs**: Dialogflow and Speech-to-Text require `GOOGLE_APPLICATION_CREDENTIALS` to point to a GCP service-account JSON file. Never commit credentials.
 
 ## AI Tutor
@@ -112,12 +113,19 @@ tutor CLI (aitutor/cli.go)     ─┘         │                  (Firestore | 
   reporting `firestore`, because `firestore.NewClient` never contacts the server and
   would otherwise report success against a project with no database at all.
 - **Limits on `/ask`** (`serve/web/ratelimit.go`): questions over 500 characters and
-  chapters not in `bookChapters` get 400. Model calls only (cache misses) are rate-limited,
-  per client (burst 5, then 1 per 12 s) and globally (burst 20, then 1 per 3 s); a refused
-  call gets 429 with `Retry-After`. `limitedAsker` is an `Asker` decorator between
-  `CachingAsker` and the gateway, so cache hits are never limited and the `Asker` seam is
-  unchanged. The per-client key is the first `X-Forwarded-For` entry, which a client can
-  spoof; the global limit is the real ceiling on spend. The CLI is not limited.
+  chapters not in `bookChapters` get 400. Model calls only (cache misses) are limited.
+  `limitedAsker` is an `Asker` decorator between `CachingAsker` and the gateway, so cache hits
+  are never limited and the `Asker` seam is unchanged. The CLI is not limited.
+  - **Per minute, per instance:** per client (burst 5, then 1 per 12 s) and per instance
+    (burst 20, then 1 per 3 s). A refusal gets 429 with `Retry-After: 60`.
+  - **Per day, across all instances:** `dailyModelCalls` (500) per UTC day, counted in Firestore
+    collection `tutor_budget` (one doc per day, updated in a transaction) by
+    `clients.NewDailyBudget`. This is the hard ceiling on spend. Once it is spent, misses get 429
+    with `Retry-After` set to the seconds until 00:00 UTC. If Firestore fails, the count falls
+    back to memory for that call.
+  - **Client key** is the **right-most** `X-Forwarded-For` entry. On the domain mapping,
+    Google appends exactly one entry (the real address) after whatever the client sent
+    (verified live 2026-12-21 via `/post`). A load balancer in front would break this.
 - **Errors**: `/ask` logs the full error but returns only a generic message to the browser.
 - **Cache failures are never fatal**: a failed `Get` is treated as a miss, a failed
   `Put` is logged and the answer still returned.
@@ -162,7 +170,11 @@ is visible while the site still works rather than only when a fallback is remove
 | `askHandler: tutor cache initialised` + `backend=firestore` | Probed and writable — answers persist |
 | ...same with `backend=memory` | No/unreachable Firestore; cache is per-process only |
 | `tutor cache: hit` | Served without a model call |
-| `askHandler: model call rate-limited` | A miss was refused with 429 (per-client or global limit) |
+| `askHandler: tutor budget initialised` + `backend=firestore` | Daily cap counted across all instances |
+| ...same with `backend=memory` | Daily cap counted per instance only (no/unreachable Firestore) |
+| `askHandler: model call rate-limited` | A miss was refused with 429 (per-client or per-instance limit) |
+| `askHandler: daily model-call cap reached` | Today's budget is spent; misses get 429 until 00:00 UTC |
+| `tutor budget: primary failed, using in-memory budget` | A Firestore budget transaction failed for that call |
 | `anthropic key: read from Secret Manager` | Key came from `ANTHROPIC_API_KEY` secret |
 | `anthropic key: read from environment` | Secret Manager unavailable; env fallback in use |
 

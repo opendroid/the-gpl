@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -156,10 +157,39 @@ func Test_askHandler_internalErrorHidden(t *testing.T) {
 }
 
 // withAsker swaps the package-level tutor for one that sends misses through
-// limitedAsker to inner, with an empty in-memory cache.
+// limitedAsker (with a roomy daily budget) to inner, with an empty in-memory cache.
 func withAsker(t *testing.T, inner clients.Asker, m *modelLimiter) {
 	t.Helper()
+	withAskerBudget(t, inner, m, clients.NewMemoryDailyBudget(100))
+}
+
+// withAskerBudget is withAsker with an explicit daily budget.
+func withAskerBudget(t *testing.T, inner clients.Asker, m *modelLimiter, b clients.DailyBudget) {
+	t.Helper()
 	orig := tutor
-	tutor = clients.NewCachingAsker(&limitedAsker{inner: inner, lim: m}, clients.NewMemoryTutorCache())
+	tutor = clients.NewCachingAsker(&limitedAsker{inner: inner, lim: m, budget: b}, clients.NewMemoryTutorCache())
 	t.Cleanup(func() { tutor = orig })
+}
+
+// Test_askHandler_dailyCap: once the day's budget is spent → 429, Retry-After
+// counting down to 00:00 UTC, and a message saying cached answers still work.
+func Test_askHandler_dailyCap(t *testing.T) {
+	inner := &fakeAsker{answer: "first answer"}
+	withAskerBudget(t, inner, newModelLimiter(), clients.NewMemoryDailyBudget(1))
+
+	rr := serve(t, askHandler, "/ask?q=What+is+a+map%3F")
+	assert.Equal(t, 200, rr.Code)
+
+	rr = serve(t, askHandler, "/ask?q=What+is+a+slice%3F")
+	assert.Equal(t, 429, rr.Code)
+	secs, err := strconv.Atoi(rr.Header().Get("Retry-After"))
+	assert.NoError(t, err)
+	assert.True(t, secs >= 1 && secs <= 86400, "Retry-After %d within a day", secs)
+	var resp askResp
+	assert.NoError(t, json.Unmarshal(rr.Body.Bytes(), &resp))
+	assert.Contains(t, resp.Error, "00:00 UTC")
+
+	rr = serve(t, askHandler, "/ask?q=What+is+a+map%3F")
+	assert.Equal(t, 200, rr.Code, "the cached answer is still served after the cap")
+	assert.Equal(t, 1, inner.calls)
 }
