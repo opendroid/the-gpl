@@ -100,6 +100,7 @@ func init() {
 
 	// Content pages
 	handlers["/chapters"] = chaptersHandler
+	handlers["/modern"] = modernHandler
 	handlers["/ask-page"] = askPageHandler
 
 	// AI tutor

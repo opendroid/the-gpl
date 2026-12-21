@@ -64,8 +64,8 @@ func Test_sitemapPaths_registered(t *testing.T) {
 	assert.True(t, ok)
 }
 
-// Test_feedItems checks the feed data: newest first, unique ids, every link a
-// served page, and nothing left blank.
+// Test_feedItems checks the feed data: newest first, one item a day, unique
+// ids, every link a served page, and nothing left blank.
 func Test_feedItems(t *testing.T) {
 	require.NotEmpty(t, feedItems)
 	guids := map[string]bool{}
@@ -77,9 +77,11 @@ func Test_feedItems(t *testing.T) {
 		g := feedGUID(it)
 		assert.False(t, guids[g], "duplicate guid %s", g)
 		guids[g] = true
+		// Strictly older: Last-Modified is the newest item's date, so a new item
+		// that shares that date reaches no reader who already got a 304 for it.
 		if i > 0 {
-			assert.False(t, it.Published.After(feedItems[i-1].Published),
-				"item %q is newer than the one before it; keep newest first", it.Title)
+			assert.True(t, it.Published.Before(feedItems[i-1].Published),
+				"item %q is not older than the one before it; keep newest first, one item a day", it.Title)
 		}
 	}
 }
