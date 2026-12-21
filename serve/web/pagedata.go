@@ -78,6 +78,7 @@ const (
 	llmsTxt            string    = "/llms.txt"
 	robotsTxt          string    = "/robots.txt"
 	sitemapXML         string    = "/sitemap.xml"
+	feedXML            string    = "/feed.xml"
 	favicon16          string    = "/public/images/icons/favicon-16x16.png"
 	favicon32          string    = "/public/images/icons/favicon-32x32.png"
 	favicon            string    = "/favicon.ico"

@@ -34,6 +34,9 @@ func init() {
 //		Form[s]: [Gpl]
 func indexHandler(w http.ResponseWriter, r *http.Request) {
 	slog.Info("indexHandler.")
+	// This page echoes the request back, so keep it out of search results. A
+	// Disallow in robots.txt would stop crawlers from ever seeing this header.
+	w.Header().Set("X-Robots-Tag", "noindex")
 	header := map[string]string{}                                  // data needed to show to the user
 	if path, err := url.PathUnescape(r.URL.String()); err != nil { // unescape path
 		header["URL"] = fmt.Sprintf("%s %s %s: %v\n", r.Method, r.URL, r.Proto, err)

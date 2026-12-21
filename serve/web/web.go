@@ -108,7 +108,8 @@ func init() {
 	// SEO and AI crawler related
 	handlers[llmsTxt] = fileHandler("public/llms.txt")
 	handlers[robotsTxt] = fileHandler("public/robots.txt")
-	handlers[sitemapXML] = fileHandler("public/sitemap.xml")
+	handlers[sitemapXML] = sitemapHandler
+	handlers[feedXML] = feedHandler
 	handlers[favicon] = fileHandler("public/images/icons/favicon-16x16.png")
 	handlers[favicon16] = fileHandler("public/images/icons/favicon-16x16.png")
 	handlers[favicon32] = fileHandler("public/images/icons/favicon-32x32.png")

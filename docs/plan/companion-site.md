@@ -81,9 +81,9 @@ would now cover about 1,300 calls a day.
 |---|---|---|---|
 | A | Daily cap in Firestore; right-most client IP | 3 h | Done (#95) |
 | A | Haiku 5.5 test on cached questions | 1 h | Done (#96; 10 questions in the cache) |
-| A | Switch the tutor to Haiku 5.5 | 1 h | #98 |
+| A | Switch the tutor to Haiku 5.5 | 1 h | Done (#98) |
+| A | Search Console, generated sitemap, RSS | 1 h | #100 (Search Console already verified) |
 | A | `/modern` page: book vs. now, by chapter and Go release | 6 h | Next |
-| A | Search Console, generated sitemap, RSS | 1 h | Next |
 | — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | |
 | B | Drill harness in CI (each drill runs with its own `go.mod`, shown output must match) | 4 h | |
 | B | Chapter page template; chapters 5, 8, 9 | 6 h | |
