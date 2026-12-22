@@ -23,6 +23,12 @@ type FeedItem struct {
 // Each item's guid is its link plus its date, so a page can be announced again later.
 var feedItems = []FeedItem{
 	{
+		Title:       "Key ideas for every chapter",
+		Path:        "/chapters",
+		Description: "Each chapter page now opens with seven key ideas: the chapter's main points in a sentence or two each, tagged with the book section, and linked to a drill or a change since the book where one covers the same point.",
+		Published:   feedTime(2026, time.December, 23, 0, 10),
+	},
+	{
 		Title:       "A page for every chapter",
 		Path:        "/chapters",
 		Description: "Chapters 1, 2, 3, 4, 6 and 7 now have pages too, so every chapter card stays on the site. Each shows what changed in Go since the book, the repo's programs with commands checked by running them, links to the site's demos, and questions to ask the tutor.",

@@ -232,7 +232,7 @@ func Test_sectionLess(t *testing.T) {
 	assert.False(t, sectionLess("8.10", "8.9"))
 }
 
-// Test_chapterPages_keyIdeas checks the hand-written key ideas: 5 to 7 a page,
+// Test_chapterPages_keyIdeas checks the hand-written key ideas: 5 to 7 on every page,
 // sections from the page's own chapter in book order, short text, and links to
 // drills and changes that are on the page.
 func Test_chapterPages_keyIdeas(t *testing.T) {
@@ -250,9 +250,6 @@ func Test_chapterPages_keyIdeas(t *testing.T) {
 	}
 
 	for _, p := range chapterPages {
-		if len(p.KeyIdeas) == 0 {
-			continue // #134 adds them chapter by chapter
-		}
 		assert.GreaterOrEqual(t, len(p.KeyIdeas), 5, "chapter %d", p.Number)
 		assert.LessOrEqual(t, len(p.KeyIdeas), 7, "chapter %d", p.Number)
 		last := ""
