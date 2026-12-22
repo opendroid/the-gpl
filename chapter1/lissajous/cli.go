@@ -1,6 +1,7 @@
 package lissajous
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -17,27 +18,51 @@ func NewLissajousCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "lissajous",
 		Short: "Generate Lissajous figures",
-		Long:  `Generates a GIF animation of Lissajous figures.`,
-		Run: func(cmd *cobra.Command, args []string) {
-			f, err := os.Create(outFileName)
-			if err != nil {
-				fmt.Printf("ExecCmd: Write to file %s: %s\n", outFileName, err.Error())
-				return
+		Long: `Generates a GIF animation of Lissajous figures. The image is square, and
+--size is half its width: --size=256 makes a 512x512 GIF.`,
+		Example: "  the-gpl lissajous --cycles=2 --size=256 --frames=10 --file=lis.gif",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			for _, f := range []struct {
+				name  string
+				value int
+			}{{"cycles", cycles}, {"size", size}, {"frames", frames}} {
+				if f.value < 1 {
+					return fmt.Errorf("--%s is %d; it must be at least 1", f.name, f.value)
+				}
 			}
-			saveSquareImage(cycles, size, frames, f)
+			// The flags are fine, so a failure from here on is not a usage error.
+			cmd.SilenceUsage = true
+			return writeGIF(outFileName, cycles, size, frames)
 		},
 	}
 
 	cmd.Flags().IntVar(&cycles, "cycles", 2, "number of cycles")
-	cmd.Flags().IntVar(&size, "size", 512, "size of square image")
+	cmd.Flags().IntVar(&size, "size", 512, "half the image's width in pixels: 256 makes a 512x512 GIF")
 	cmd.Flags().IntVar(&frames, "frames", 10, "number of frames")
 	cmd.Flags().StringVar(&outFileName, "file", "lis.gif", "name of output file")
 
 	return cmd
 }
 
-// saveImageSquare tests lissajous package
-func saveSquareImage(cycles, size, frames int, w io.Writer) {
+// writeGIF writes the animation to the file name. If it cannot finish, it
+// removes the file rather than leave a broken GIF behind.
+func writeGIF(name string, cycles, size, frames int) error {
+	f, err := os.Create(name)
+	if err != nil {
+		return fmt.Errorf("lissajous: %w", err)
+	}
+	err = saveSquareImage(cycles, size, frames, f)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return errors.Join(fmt.Errorf("lissajous: writing %s: %w", name, err), os.Remove(name))
+	}
+	return nil
+}
+
+// saveSquareImage writes the animation the command's flags describe to w.
+func saveSquareImage(cycles, size, frames int, w io.Writer) error {
 	config := Config{
 		Cycles:     cycles,
 		Resolution: 0.000001,
@@ -45,5 +70,5 @@ func saveSquareImage(cycles, size, frames int, w io.Writer) {
 		NFrames:    frames,
 		DelayMS:    10,
 	}
-	Lissajous(w, config)
+	return Lissajous(w, config)
 }

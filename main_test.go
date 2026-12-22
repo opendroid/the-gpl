@@ -68,6 +68,22 @@ func Test_commandsRunOutsideRepo(t *testing.T) {
 	}
 }
 
+// Test_commandErrorExitsNonZero: a command that fails exits 1 and prints its
+// error once (#143). lissajous used to print the error and exit 0.
+func Test_commandErrorExitsNonZero(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	file := filepath.Join(t.TempDir(), "no", "such", "dir", "x.gif")
+	cmd := exec.Command(exe)
+	cmd.Env = append(os.Environ(), runMainArgs+"=lissajous\n--frames=1\n--file="+file)
+	out, err := cmd.CombinedOutput()
+	var exit *exec.ExitError
+	require.ErrorAs(t, err, &exit, "output:\n%s", out)
+	assert.Equal(t, 1, exit.ExitCode())
+	assert.Equal(t, 1, strings.Count(string(out), "no such file or directory"), "output:\n%s", out)
+	assert.NotContains(t, string(out), "Usage:")
+}
+
 // childEnv is this process's environment without GPL_PATH and the Google Cloud
 // settings, so a server started by a test uses neither Firestore nor a key, plus extra.
 func childEnv(extra ...string) []string {

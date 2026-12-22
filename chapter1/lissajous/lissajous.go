@@ -2,10 +2,12 @@
 package lissajous
 
 import (
+	"errors"
 	"image"
 	"image/color"
 	"image/gif"
 	"io"
+	"log/slog"
 	"math"
 	"math/rand"
 	"net/http"
@@ -40,7 +42,10 @@ var palette = []color.Color{
 // Lissajous curve: x = A sin(at+d), y = B sin(bt),
 //
 //	https://en.wikipedia.org/wiki/Lissajous_curve
-func Lissajous(w io.Writer, config Config) {
+func Lissajous(w io.Writer, config Config) error {
+	if err := config.check(); err != nil {
+		return err
+	}
 	frequency := rand.Float64() * 3.0 // Freq of y oscillator
 	phase := 0.0
 	animation := gif.GIF{LoopCount: 0} // Loops forever
@@ -67,11 +72,14 @@ func Lissajous(w io.Writer, config Config) {
 		animation.Delay = append(animation.Delay, config.DelayMS)
 		animation.Image = append(animation.Image, img)
 	}
-	_ = gif.EncodeAll(w, &animation) // Ignore error
+	return gif.EncodeAll(w, &animation)
 }
 
 // Lissajous creates a lissajous with a config
-func (config Config) Lissajous(out io.Writer) {
+func (config Config) Lissajous(out io.Writer) error {
+	if err := config.check(); err != nil {
+		return err
+	}
 	frequency := rand.Float64() * 3.0 // Freq of y oscillator
 	phase := 0.0
 	animation := gif.GIF{LoopCount: config.NFrames}
@@ -98,13 +106,28 @@ func (config Config) Lissajous(out io.Writer) {
 		animation.Delay = append(animation.Delay, config.DelayMS)
 		animation.Image = append(animation.Image, img)
 	}
-	_ = gif.EncodeAll(out, &animation) // Ignore error
+	return gif.EncodeAll(out, &animation)
+}
+
+// check reports a config that would draw nothing, or never finish.
+func (config Config) check() error {
+	switch {
+	case config.Size < 1:
+		return errors.New("lissajous: Size must be at least 1")
+	case config.NFrames < 1:
+		return errors.New("lissajous: NFrames must be at least 1")
+	case config.Cycles < 1:
+		return errors.New("lissajous: Cycles must be at least 1")
+	case !(config.Resolution > 0):
+		return errors.New("lissajous: Resolution must be above 0")
+	}
+	return nil
 }
 
 // Default calls a Lissajous figure with default data
 //
 //	4 cycles with 512x512 size, 6 frames and 20 ms delay
-func Default(w io.Writer) {
+func Default(w io.Writer) error {
 	config := Config{
 		Cycles:     4,
 		Resolution: 0.001,
@@ -112,10 +135,12 @@ func Default(w io.Writer) {
 		NFrames:    6,
 		DelayMS:    20,
 	}
-	Lissajous(w, config)
+	return Lissajous(w, config)
 }
 
 // Figure displays public images
 func Figure(w http.ResponseWriter, _ *http.Request) {
-	Default(w)
+	if err := Default(w); err != nil {
+		slog.Error("lissajous: writing the figure", "err", err)
+	}
 }
