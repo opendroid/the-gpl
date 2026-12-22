@@ -61,12 +61,24 @@
         {{with .Drills}}
         <section class="cp-block" id="drills">
             <h2>Drills</h2>
-            <p class="cp-note">Read the program, decide what it prints, then open the answer. Each output shown comes from running the program in a module whose go.mod names that Go version; a test checks every one before each deploy.</p>
+            <p class="cp-note">Read the program, decide what it prints, then open the answer. Each output shown comes from running the program in a module whose go.mod names that Go version; a test checks every one before each deploy. Run sends the program, or your edit of it, to the <a href="https://go.dev/play/" rel="noopener">Go Playground</a> through this site, and shows what it prints.</p>
             {{range .}}
             <article class="mc cp-drill" id="drill-{{.ID}}">
                 <h3 class="mc-title"><a href="#drill-{{.ID}}">{{.Title}}</a></h3>
                 <p class="cp-drill-q">{{.QuestionHTML}}</p>
                 <pre class="mc-code"><code>{{.Code}}</code></pre>
+                <div class="cp-run" hidden>
+                    <button type="button" class="btn btn-dark cp-run-btn">Run</button>
+                    {{if gt (len .Runs) 1}}<label class="cp-run-go">with <select class="cp-run-pick" aria-label="Go version in go.mod">{{range .Runs}}
+                        <option value="{{if not .Latest}}{{.Go}}{{end}}"{{if .Latest}} selected{{end}}>{{if .Latest}}latest Go{{else}}go {{.Go}}{{end}}</option>{{end}}
+                    </select></label>{{end}}
+                    <button type="button" class="btn btn-light cp-edit-btn">Edit</button>
+                    <button type="button" class="btn btn-light cp-reset-btn" hidden>Reset</button>
+                </div>
+                <div class="cp-run-result" hidden>
+                    <div class="mc-label">Output from the Go Playground</div>
+                    <pre class="mc-output cp-run-out" aria-live="polite"></pre>
+                </div>
                 <details class="cp-answer">
                     <summary>Show the answer</summary>
                     {{range .Runs}}
@@ -77,6 +89,65 @@
                 </details>
             </article>
             {{end}}
+            <script>
+            // Run, Edit and Reset for each drill. The server sends the program to
+            // the Go Playground (see serve/web/playrun.go); nothing runs here.
+            (function () {
+                function line(out, text, cls) {
+                    var s = document.createElement('span');
+                    if (cls) s.className = cls;
+                    s.textContent = text;
+                    out.appendChild(s);
+                }
+                function show(out, data) {
+                    out.textContent = '';
+                    if (data.error) { line(out, data.error, 'cp-run-err'); return; }
+                    if (data.errors) { line(out, data.errors, 'cp-run-stderr'); return; }
+                    (data.output || []).forEach(function (o) { line(out, o.text, o.kind === 'stderr' ? 'cp-run-stderr' : ''); });
+                    line(out, data.status ? 'Program exited: status ' + data.status + '.' : 'Program exited.', 'cp-run-exit');
+                }
+                document.querySelectorAll('.cp-drill').forEach(function (drill) {
+                    var bar = drill.querySelector('.cp-run');
+                    if (!bar || !window.fetch) return;
+                    var code = drill.querySelector('.mc-code code');
+                    var original = code.textContent;
+                    var run = bar.querySelector('.cp-run-btn'), edit = bar.querySelector('.cp-edit-btn'),
+                        reset = bar.querySelector('.cp-reset-btn'), pick = bar.querySelector('.cp-run-pick');
+                    var result = drill.querySelector('.cp-run-result'), out = result.querySelector('.cp-run-out');
+                    bar.hidden = false;
+                    edit.addEventListener('click', function () {
+                        try { code.contentEditable = 'plaintext-only'; } catch (e) { code.contentEditable = 'true'; }
+                        code.spellcheck = false;
+                        code.parentNode.classList.add('cp-editing');
+                        code.focus();
+                        edit.hidden = true;
+                        reset.hidden = false;
+                    });
+                    reset.addEventListener('click', function () {
+                        code.textContent = original;
+                        code.contentEditable = 'false';
+                        code.parentNode.classList.remove('cp-editing');
+                        reset.hidden = true;
+                        edit.hidden = false;
+                        result.hidden = true;
+                    });
+                    run.addEventListener('click', function () {
+                        run.disabled = true;
+                        run.textContent = 'Running…';
+                        result.hidden = false;
+                        out.textContent = 'Running on the Go Playground…';
+                        fetch('/play/run', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({code: code.innerText, go: pick ? pick.value : ''})
+                        }).then(function (r) { return r.json(); })
+                          .then(function (data) { show(out, data); })
+                          .catch(function () { show(out, {error: 'The site could not be reached. Please try again.'}); })
+                          .then(function () { run.disabled = false; run.textContent = 'Run'; });
+                    });
+                });
+            })();
+            </script>
         </section>
         {{end}}
 

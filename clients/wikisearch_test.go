@@ -33,7 +33,7 @@ func TestWikiSearch_parsesResults(t *testing.T) {
 		assert.Equal(t, "10", q.Get("srlimit"))
 		assert.Equal(t, "json", q.Get("format"))
 		assert.Equal(t, "2", q.Get("formatversion"))
-		assert.Equal(t, wikiUserAgent, r.Header.Get("User-Agent"))
+		assert.Equal(t, siteUserAgent, r.Header.Get("User-Agent"))
 		_, _ = w.Write([]byte(`{"batchcomplete":true,"continue":{"sroffset":10,"continue":"-||"},
 			"query":{"searchinfo":{"totalhits":2},"search":[
 			{"ns":0,"title":"Go (programming language)","pageid":25039021,"snippet":"<span>Go</span>"},

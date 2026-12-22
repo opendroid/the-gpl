@@ -57,6 +57,28 @@
 .cp-answer summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .cp-answer > p { margin-top: 14px; font-size: 14px; line-height: 1.6; }
 
+/* running a drill on the Go Playground */
+.cp-run { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 14px; }
+.cp-run .btn { padding: 9px 18px; font-size: 14px; }
+.cp-run .btn:disabled { cursor: progress; opacity: 0.7; }
+.cp-run-go { font-size: 14px; color: var(--muted); }
+.cp-run-go select {
+    margin-left: 4px;
+    padding: 7px 10px;
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    font: inherit;
+    color: var(--ink);
+}
+.cp-drill [hidden] { display: none !important; }
+.cp-run-result .mc-label { margin-top: 14px; }
+.cp-run-out { white-space: pre-wrap; }
+.cp-run-stderr, .cp-run-err { color: #b42318; }
+.cp-run-exit { display: block; margin-top: 6px; color: var(--faint); }
+.mc-code.cp-editing { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mc-code code[contenteditable="true"], .mc-code code[contenteditable="plaintext-only"] { outline: none; caret-color: #fff; }
+
 /* programs */
 .cp-program-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .cp-program h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin-right: 4px; }

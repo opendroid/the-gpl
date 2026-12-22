@@ -104,7 +104,7 @@ func TestHandlerHonoursRequestContext(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/search?q=golang", nil).WithContext(ctx)
 
 	start := time.Now()
-	rec := serve(t, clients.NewGateway(nil, nil, clients.NewWikiSearch()), req)
+	rec := serve(t, clients.NewGateway(nil, nil, clients.NewWikiSearch(), nil), req)
 
 	assert.Equal(t, http.StatusBadGateway, rec.Code)
 	assert.Contains(t, rec.Body.String(), "The search failed.")

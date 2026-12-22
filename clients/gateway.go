@@ -17,15 +17,28 @@ type Gateway struct {
 	Dialogflow DialogflowBot
 	Anthropic  AnthropicClient
 	Wiki       WikiSearcher
+	Play       GoPlayground
 }
 
 // NewGateway returns a new instance of Gateway
-func NewGateway(dialogflow DialogflowBot, anthropic AnthropicClient, wiki WikiSearcher) *Gateway {
-	return &Gateway{Dialogflow: dialogflow, Anthropic: anthropic, Wiki: wiki}
+func NewGateway(dialogflow DialogflowBot, anthropic AnthropicClient, wiki WikiSearcher, play GoPlayground) *Gateway {
+	return &Gateway{Dialogflow: dialogflow, Anthropic: anthropic, Wiki: wiki, Play: play}
 }
 
 // errNoWiki is Search's error when the Gateway has no Wikipedia client.
 var errNoWiki = errors.New("clients: the gateway has no Wikipedia client")
+
+// errNoPlay is Run's error when the Gateway has no Go Playground client.
+var errNoPlay = errors.New("clients: the gateway has no Go Playground client")
+
+// Run sends src to the Gateway's Go Playground client, which builds and runs it
+// on the Playground.
+func (g *Gateway) Run(ctx context.Context, src string) (PlayResult, error) {
+	if g.Play == nil {
+		return PlayResult{}, errNoPlay
+	}
+	return g.Play.Run(ctx, src)
+}
 
 // Search sends query to the Gateway's Wikipedia client and returns the articles
 // it found, best match first.

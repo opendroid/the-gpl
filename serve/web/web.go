@@ -32,9 +32,10 @@ import (
 var mutex sync.Mutex
 var counter int
 
-// searchGateway runs /search's searches against Wikipedia. The Wikipedia
-// client needs no key and connects only when a search runs, so it is made here.
-var searchGateway = clients.NewGateway(nil, nil, clients.NewWikiSearch())
+// siteGateway makes the site's calls to Wikipedia, for /search, and to the Go
+// Playground, for the drills' Run buttons. Its clients only make requests
+// when a page needs them, so creating it here touches no network.
+var siteGateway = clients.NewGateway(nil, nil, clients.NewWikiSearch(), clients.NewPlayground())
 
 // tutor answers /ask questions, serving exact-match repeats from a cache. It is
 // built on first use and guarded by tutorMu, since handlers run concurrently.
@@ -74,7 +75,7 @@ var handlers = map[string]func(http.ResponseWriter, *http.Request){
 	"/lisimage.gif":      lissajous.Figure,
 	"/mandelimage.png":   chapter3.MBGraphHandler,
 	"/mandelbwimage.png": chapter3.MBGraphBWHandler,
-	"/search":            limitSearches(newSearchLimiter(), search.Handler(searchGateway, func() *template.Template { return templates })),
+	"/search":            limitSearches(newSearchLimiter(), search.Handler(siteGateway, func() *template.Template { return templates })),
 	"/who":               gitInfoHandler,
 	"/index":             indexHandler, // template pages
 	"/about":             aboutHandler,
@@ -113,6 +114,9 @@ func init() {
 
 	// AI tutor
 	handlers["/ask"] = askHandler
+
+	// Drill runs, on the Go Playground
+	handlers[playRunPath] = newPlayRun(siteGateway, newPlayLimiter(), playBudget).ServeHTTP
 
 	// SEO and AI crawler related
 	handlers[llmsTxt] = fileHandler("public/llms.txt", maxAgeSiteFiles)

@@ -48,7 +48,7 @@ func (f *failingBudget) Take(context.Context) (bool, error) {
 // tutor, and the local budget still caps calls.
 func TestFallbackBudget_UsesLocalOnError(t *testing.T) {
 	primary := &failingBudget{}
-	b := &fallbackBudget{primary: primary, fallback: NewMemoryDailyBudget(1)}
+	b := &fallbackBudget{name: "tutor budget", primary: primary, fallback: NewMemoryDailyBudget(1)}
 	ctx := context.Background()
 
 	ok, err := b.Take(ctx)
@@ -73,4 +73,17 @@ func TestNewDailyBudget_UnreachableFallsBackToMemory(t *testing.T) {
 	t.Setenv("GOOGLE_CLOUD_PROJECT", "the-gpl-no-such-project-8f3a1c")
 	_, backend := NewDailyBudget(context.Background(), 10)
 	assert.Equal(t, "memory", backend)
+}
+
+// TestNewPlayBudget_DefaultsToMemory: the Playground budget is built the same
+// way, and caps runs at its limit.
+func TestNewPlayBudget_DefaultsToMemory(t *testing.T) {
+	t.Setenv("GOOGLE_CLOUD_PROJECT", "")
+	b, backend := NewPlayBudget(context.Background(), 1)
+	assert.Equal(t, "memory", backend)
+	ok, err := b.Take(context.Background())
+	assert.NoError(t, err)
+	assert.True(t, ok)
+	ok, _ = b.Take(context.Background())
+	assert.False(t, ok, "the second run of the day is over a limit of 1")
 }

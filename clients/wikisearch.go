@@ -14,9 +14,10 @@ import (
 // search refuses much longer queries; this limit is ours, and keeps well inside its.
 const WikiMaxQueryRunes = 300
 
-// wikiUserAgent names this client to Wikimedia, whose User-Agent policy asks
-// every client to identify itself with a way to reach its operator.
-const wikiUserAgent = "the-gpl/1.0 (https://the-gpl.com)"
+// siteUserAgent names the-gpl.com to the services it calls. Wikimedia's
+// User-Agent policy asks every client to identify itself with a way to reach
+// its operator, and the Go Playground asks other sites for a unique one.
+const siteUserAgent = "the-gpl/1.0 (https://the-gpl.com)"
 
 // wikiSearchURL is English Wikipedia's MediaWiki action API endpoint.
 const wikiSearchURL = "https://en.wikipedia.org/w/api.php"
@@ -76,7 +77,7 @@ func (s *wikiSearch) Search(ctx context.Context, query string) ([]WikiResult, er
 		"format":        {"json"},
 		"formatversion": {"2"},
 	}.Encode()
-	req.Header.Set("User-Agent", wikiUserAgent)
+	req.Header.Set("User-Agent", siteUserAgent)
 
 	resp, err := s.client.Do(req)
 	if err != nil {
