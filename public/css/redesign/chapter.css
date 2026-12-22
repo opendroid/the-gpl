@@ -1,0 +1,83 @@
+/* the-gpl redesign — chapter pages, /chapters/N. Drills reuse the .mc card from modern.css. */
+
+.cp-section { padding-top: clamp(40px, 6vw, 72px); padding-bottom: clamp(40px, 6vw, 72px); }
+.cp-lede { margin-top: 16px; max-width: 72ch; }
+.cp-section code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    background: var(--hairline);
+    border-radius: 4px;
+    padding: 1px 5px;
+}
+.cp-section pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+/* on-this-page links */
+.cp-jump { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px; }
+.cp-jump a {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 7px 14px;
+    font-size: 14px;
+    color: var(--ink);
+}
+.cp-jump a:hover { border-color: var(--accent); color: var(--ink); }
+.cp-jump span { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-left: 4px; }
+
+/* sections */
+.cp-block { margin-top: 56px; scroll-margin-top: 80px; }
+.cp-block h2 { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.cp-note { margin-top: 14px; font-size: 14px; color: var(--muted); max-width: 72ch; line-height: 1.55; }
+
+/* changes since the book */
+.cp-changes, .cp-programs { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
+.cp-change, .cp-program {
+    min-width: 0; /* a grid item: let a long command scroll inside its block instead of widening the page */
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 22px;
+}
+.cp-change-title { margin-top: 10px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.cp-change-title a { color: inherit; }
+.cp-change-title a:hover { color: var(--accent); }
+.cp-change p, .cp-program p { margin-top: 8px; font-size: 14px; line-height: 1.55; }
+
+/* drills */
+.cp-drill-q { margin-top: 10px; font-size: 15px; line-height: 1.55; }
+.cp-answer { margin-top: 16px; }
+.cp-answer summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.cp-answer > p { margin-top: 14px; font-size: 14px; line-height: 1.6; }
+
+/* programs */
+.cp-program-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.cp-program h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin-right: 4px; }
+.cp-source { display: inline-block; margin-top: 10px; font-family: var(--mono); font-size: 13px; }
+.cp-shell {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    background: var(--code-bg);
+    color: var(--code-val);
+}
+
+/* tutor questions */
+.cp-prompts { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* other chapter pages */
+.cp-pages {
+    margin-top: 64px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 8px;
+}
+.cp-current { border-color: var(--accent); }
+.cp-built { margin-top: 20px; }
+
+@media (max-width: 640px) {
+    .cp-change, .cp-program { padding: 16px; }
+}

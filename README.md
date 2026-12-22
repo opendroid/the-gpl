@@ -132,12 +132,12 @@ $ the-gpl parse --type=crawl --site=https://www.google.com  --dir=/Users/guest/D
 
 ```shell script
 # Server-client 
-$ the-gpl service -sp="clock:9999"  # -sp servicePort start clock  service on port 9999
-$ the-gpl client  -cp="clock:9999"  # -cp clientPort  start clock  client  on port 9999
+$ the-gpl service --sp=clock:9999   # --sp servicePort start clock  service on port 9999
+$ the-gpl client  --cp=clock:9999   # --cp clientPort start clock  client  on port 9999
 $ nc localhost 9999                 # use Mac netcat 'nc' client on port 9999
-$ the-gpl service -sp="reverb:9998" # -sp servicePort start reverb service on port 9998
-$ the-gpl client  -cp="reverb:9998" # -cp clientPort  start reverb client  on port 9998
-$ the-gpl service -sp="chat:9997"   # starts a chat service. Join using:
+$ the-gpl service --sp=reverb:9998  # --sp servicePort start reverb service on port 9998
+$ the-gpl client  --cp=reverb:9998  # --cp clientPort start reverb client  on port 9998
+$ the-gpl service --sp=chat:9997    # starts a chat service. Join using:
 $ nc localhost 9997                 # Joins chat session as a client
 ```
 

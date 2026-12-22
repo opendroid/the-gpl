@@ -1,0 +1,202 @@
+package web
+
+import (
+	"html/template"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/opendroid/the-gpl/drills"
+	"github.com/opendroid/the-gpl/modern"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// Test_chapterHandler renders every chapter page with the real templates and
+// checks it shows all of the chapter's changes, drills, programs and tutor
+// questions.
+func Test_chapterHandler(t *testing.T) {
+	withRealTemplates(t)
+	changes, err := modern.Changes()
+	require.NoError(t, err)
+	ds, err := drills.Load()
+	require.NoError(t, err)
+
+	for _, p := range chapterPages {
+		path := chapterPagePath(p.Number)
+		t.Run(path, func(t *testing.T) {
+			rr := serve(t, chapterHandler(p.Number), path)
+			require.Equal(t, http.StatusOK, rr.Code)
+			body := rr.Body.String()
+
+			assert.Contains(t, body, "<h1>"+modern.ChapterTitles[p.Number]+"</h1>")
+			assert.Contains(t, body, `class="nav-pill active" href="/chapters"`)
+
+			n := 0
+			for _, c := range changes {
+				if c.Chapter == p.Number {
+					n++
+					assert.Contains(t, body, `href="/modern#`+c.ID+`"`)
+				}
+			}
+			assert.Positive(t, n, "a chapter page with no changes since the book")
+			assert.Equal(t, n, strings.Count(body, `class="cp-change"`))
+
+			for _, d := range ds {
+				if d.Chapter != p.Number {
+					assert.NotContains(t, body, `id="drill-`+d.ID+`"`)
+					continue
+				}
+				assert.Contains(t, body, `id="drill-`+d.ID+`"`)
+				for _, r := range d.Runs {
+					assert.Contains(t, body, template.HTMLEscapeString(r.Output), "drill %s output under go %s", d.ID, r.Go)
+				}
+			}
+
+			for _, prog := range p.Programs {
+				assert.Contains(t, body, `href="`+sourceURL(prog.Source)+`"`)
+				for _, c := range prog.Commands {
+					assert.Contains(t, body, template.HTMLEscapeString(c))
+				}
+			}
+			ch := strconv.Itoa(p.Number)
+			for _, q := range chapterPrompts[ch] {
+				assert.Contains(t, body, `href="`+template.HTMLEscapeString(tutorLink(ch, q.Q))+`"`)
+			}
+			assert.Contains(t, body, `href="/ask-page?chapter=`+ch+`"`)
+			assert.Contains(t, body, `aria-current="page"`)
+		})
+	}
+}
+
+// Test_chapterPages_routes checks that each chapter page is served at its path
+// and that a chapter without a page is a 404, not the home page.
+func Test_chapterPages_routes(t *testing.T) {
+	withRealTemplates(t)
+	mux := http.NewServeMux()
+	for k, v := range handlers {
+		mux.HandleFunc(k, v)
+	}
+	for _, p := range chapterPages {
+		rr := httptest.NewRecorder()
+		mux.ServeHTTP(rr, httptest.NewRequest("GET", chapterPagePath(p.Number), nil))
+		assert.Equal(t, http.StatusOK, rr.Code, chapterPagePath(p.Number))
+	}
+	for _, path := range []string{"/chapters/1", "/chapters/6", "/chapters/x", "/chapters/5/extra"} {
+		rr := httptest.NewRecorder()
+		mux.ServeHTTP(rr, httptest.NewRequest("GET", path, nil))
+		assert.Equal(t, http.StatusNotFound, rr.Code, path)
+	}
+}
+
+// singleDashFlag matches a multi-letter flag written with one dash, such as
+// -sp=clock:9999, which cobra reads as the shorthand flags -s and -p.
+var singleDashFlag = regexp.MustCompile(`(^|\s)-[A-Za-z]{2,}`)
+
+// Test_chapterPages_data checks the hand-written content: chapters in book
+// order with a summary, sources that exist, and well-formed exercises and commands.
+func Test_chapterPages_data(t *testing.T) {
+	book := map[int]bool{}
+	for _, c := range bookChapters {
+		book[c.Number] = true
+	}
+	exercise := regexp.MustCompile(`^\d+\.\d+$`)
+	last := 0
+	for _, p := range chapterPages {
+		assert.True(t, book[p.Number], "chapter %d is not in bookChapters", p.Number)
+		assert.Greater(t, p.Number, last, "chapter pages must be in book order, without repeats")
+		last = p.Number
+		assert.NotEmpty(t, p.Summary, "chapter %d", p.Number)
+		assert.NotEmpty(t, p.Programs, "chapter %d", p.Number)
+		assert.Contains(t, chapterPrompts, strconv.Itoa(p.Number), "chapter %d has no tutor questions", p.Number)
+		for _, prog := range p.Programs {
+			assert.NotEmpty(t, prog.Name)
+			assert.NotEmpty(t, prog.What, prog.Name)
+			_, err := os.Stat("../../" + prog.Source)
+			assert.NoError(t, err, "%s: source %s", prog.Name, prog.Source)
+			for _, e := range prog.Exercises {
+				assert.Regexp(t, exercise, e, prog.Name)
+				assert.True(t, strings.HasPrefix(e, strconv.Itoa(p.Number)+"."), "%s: exercise %s is not in chapter %d", prog.Name, e, p.Number)
+			}
+			for _, c := range prog.Commands {
+				assert.NotRegexp(t, singleDashFlag, c, "%s: use --flag for a long flag", prog.Name)
+			}
+		}
+	}
+}
+
+func Test_buildChapterPages(t *testing.T) {
+	pages := buildChapterPages(
+		[]chapterPage{{Number: 5, Summary: "Uses `defer`."}, {Number: 8, Summary: "S"}},
+		[]modern.Change{{ID: "a", Chapter: 5}, {ID: "b", Chapter: 8}, {ID: "c", Chapter: 5}, {ID: "d", Chapter: 9}},
+		[]drills.Drill{{ID: "x", Chapter: 5, Question: "Why `x`?"}, {ID: "y", Chapter: 9}},
+	)
+	require.Len(t, pages, 2)
+	p := pages[5]
+	assert.Equal(t, "Functions", p.Title)
+	assert.Equal(t, template.HTML("Uses <code>defer</code>."), p.SummaryHTML)
+	require.Len(t, p.Changes, 2)
+	assert.Equal(t, "a", p.Changes[0].ID, "book order kept")
+	assert.Equal(t, "c", p.Changes[1].ID)
+	require.Len(t, p.Drills, 1)
+	assert.Equal(t, template.HTML("Why <code>x</code>?"), p.Drills[0].QuestionHTML)
+	assert.Equal(t, []ChapterLink{
+		{Number: 5, Title: "Functions", Path: "/chapters/5"},
+		{Number: 8, Title: "Goroutines and Channels", Path: "/chapters/8"},
+	}, p.Pages)
+	assert.Empty(t, pages[8].Drills)
+	assert.Equal(t, "/ask-page?chapter=8", pages[8].AskHref)
+}
+
+func Test_chapterCards(t *testing.T) {
+	cards := chapterCards()
+	require.Len(t, cards, len(bookChapters))
+	for _, c := range cards {
+		switch c.Number {
+		case 5, 8, 9:
+			assert.Equal(t, chapterPagePath(c.Number), c.Page)
+		default:
+			assert.Empty(t, c.Page, "chapter %d", c.Number)
+		}
+	}
+}
+
+func Test_chaptersHandler_linksPages(t *testing.T) {
+	withRealTemplates(t)
+	body := serve(t, chaptersHandler, "/chapters").Body.String()
+	assert.Contains(t, body, `<a class="chapter-card" href="/chapters/5">`)
+	assert.Contains(t, body, `<a class="chapter-card" href="https://github.com/opendroid/the-gpl/tree/master/chapter1" target="_blank" rel="noopener">`)
+}
+
+func Test_tutorLink(t *testing.T) {
+	assert.Equal(t, "/ask-page?chapter=8", tutorLink("8", ""))
+	assert.Equal(t, "/ask-page?chapter=5&q=Is%20a%20%26%20b%2Bc%20%3C%20d%3F", tutorLink("5", "Is a & b+c < d?"))
+}
+
+func Test_sourceURL(t *testing.T) {
+	assert.Equal(t, "https://github.com/opendroid/the-gpl/blob/master/chapter9/memo.go", sourceURL("chapter9/memo.go"))
+	assert.Equal(t, "https://github.com/opendroid/the-gpl/tree/master/chapter8/search", sourceURL("chapter8/search"))
+}
+
+// Test_askPage_readsLinkParams checks that the tutor page fills in the chapter
+// and question a chapter page links with, and never sends on load.
+func Test_askPage_readsLinkParams(t *testing.T) {
+	data, err := os.ReadFile(askTemplate)
+	require.NoError(t, err)
+	page := string(data)
+	assert.Contains(t, page, `params.get('chapter')`)
+	assert.Contains(t, page, `params.get('q')`)
+	assert.Contains(t, page, `onsubmit="return sendQuestion()"`)
+	assert.Equal(t, 2, strings.Count(page, "sendQuestion("), "sendQuestion is defined once and called only on submit")
+}
+
+// Test_chapterPages_inSitemap checks every chapter page is listed for search engines.
+func Test_chapterPages_inSitemap(t *testing.T) {
+	for _, p := range chapterPages {
+		assert.Contains(t, sitemapPaths, chapterPagePath(p.Number))
+	}
+}

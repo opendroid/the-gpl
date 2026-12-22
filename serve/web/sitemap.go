@@ -23,6 +23,9 @@ const siteURL = "https://the-gpl.com"
 var sitemapPaths = []string{
 	"/",
 	"/chapters",
+	"/chapters/5",
+	"/chapters/8",
+	"/chapters/9",
 	"/modern",
 	"/ask-page",
 	"/demos",

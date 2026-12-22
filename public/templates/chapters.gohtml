@@ -15,11 +15,12 @@
         <p class="lede chapters-lede">Each chapter mirrors one from <em>The Go Programming Language</em> and ships with the programs that make it concrete.</p>
         <div class="chapters-list">
             {{range .Chapters}}
-            <a class="chapter-card" href="{{.Path}}" target="_blank" rel="noopener">
+            {{if .Page}}<a class="chapter-card" href="{{.Page}}">{{else}}<a class="chapter-card" href="{{.Path}}" target="_blank" rel="noopener">{{end}}
                 <div class="chapter-no">{{printf "%02d" .Number}}</div>
                 <div class="chapter-body">
                     <h3 class="chapter-title">{{.Title}}</h3>
                     <p class="chapter-desc">{{.Description}}</p>
+                    <span class="chapter-go">{{if .Page}}Chapter page &rarr;{{else}}Source on GitHub &nearr;{{end}}</span>
                 </div>
             </a>
             {{end}}

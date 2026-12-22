@@ -3,6 +3,7 @@ package web
 import (
 	"html/template"
 
+	"github.com/opendroid/the-gpl/drills"
 	"github.com/opendroid/the-gpl/modern"
 )
 
@@ -148,10 +149,60 @@ type ChapterEntry struct {
 	Path        string
 }
 
+// ChapterCard is one chapter on /chapters. Page is the chapter's page on this
+// site, or "" if it has none and the card links to its source on GitHub.
+type ChapterCard struct {
+	ChapterEntry
+	Page string
+}
+
 // ChaptersPageData is the template data for /chapters.
 type ChaptersPageData struct {
 	Active   string
-	Chapters []ChapterEntry
+	Chapters []ChapterCard
+}
+
+// ChapterDrill is a drill as a chapter page shows it, with its prose escaped
+// and each `backquoted` span set as code.
+type ChapterDrill struct {
+	drills.Drill
+	QuestionHTML, AnswerHTML template.HTML
+}
+
+// ChapterProgramView is a repo program as a chapter page shows it.
+type ChapterProgramView struct {
+	ChapterProgram
+	WhatHTML  template.HTML
+	SourceURL string // GitHub URL of Source
+}
+
+// ChapterPrompt is a suggested tutor question, linking to the tutor page with
+// the chapter selected and the question filled in.
+type ChapterPrompt struct {
+	Label string
+	Href  string
+}
+
+// ChapterLink points to one chapter page.
+type ChapterLink struct {
+	Number int
+	Title  string
+	Path   string
+}
+
+// ChapterPageData is the template data for a chapter page, /chapters/N.
+type ChapterPageData struct {
+	Active      string
+	Number      int
+	Title       string
+	SummaryHTML template.HTML
+	Changes     []ModernChange // the chapter's changes since the book, in book order
+	Drills      []ChapterDrill
+	Programs    []ChapterProgramView
+	Prompts     []ChapterPrompt
+	AskHref     string        // the tutor page with this chapter selected
+	Toolchain   string        // the Go that built and tested this binary, e.g. "go1.27.5"
+	Pages       []ChapterLink // every chapter page, this one included
 }
 
 // AskPageData is the template data for /ask-page. PromptsJSON is the marshaled
@@ -203,6 +254,8 @@ const (
 	AboutPage = "about.gohtml"
 	// ChaptersPage lists all book chapters
 	ChaptersPage = "chapters.gohtml"
+	// ChapterPage shows one chapter: changes since the book, drills, programs
+	ChapterPage = "chapter.gohtml"
 	// AskPage shows the AI tutor chat UI
 	AskPage = "ask.gohtml"
 	// HomePage is the landing page
