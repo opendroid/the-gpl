@@ -2,6 +2,7 @@ package chapter5
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/spf13/cobra"
 )
@@ -50,11 +51,9 @@ func NewParseCmd() *cobra.Command {
 				}
 				printSlice(images, "CSS in "+site)
 			case "pretty":
-				text, err := PrettyHTML(site)
-				if err != nil {
-					fmt.Printf("ExecCmd: HTML Pretty error: %v", err)
+				if err := PrettyHTML(os.Stdout, site); err != nil {
+					fmt.Printf("ExecCmd: HTML Pretty error: %v\n", err)
 				}
-				printSlice(text, "")
 			case "crawl":
 				n, err := Crawl(site, dir)
 				if err != nil {

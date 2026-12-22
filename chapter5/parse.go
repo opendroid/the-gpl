@@ -1,11 +1,13 @@
 package chapter5
 
 import (
-	"github.com/opendroid/the-gpl/chapter1/channels"
-	"golang.org/x/net/html"
+	"io"
 	"net/url"
 	"sort"
 	"strings"
+
+	"github.com/opendroid/the-gpl/chapter1/channels"
+	"golang.org/x/net/html"
 )
 
 // NodeType defined node of type "a" "img" "script" and css "link"
@@ -308,19 +310,15 @@ func ParseText(url string) ([]string, error) {
 	return text, nil
 }
 
-// PrettyHTML prints HTML of an url in pretty fashion
-func PrettyHTML(url string) ([]string, error) {
-	page, err := channels.FetchSite(url) // Fetch site
+// PrettyHTML fetches url and writes its HTML to w, pretty-printed by E57PrettyPrint.
+func PrettyHTML(w io.Writer, url string) error {
+	page, err := channels.FetchSite(url)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	r := strings.NewReader(page)
-	doc, err := html.Parse(r) // Parse HTML
+	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
-		return nil, err
+		return err
 	}
-	forEachNode(doc, startElement, endElement)
-
-	// Fetch text
-	return nil, nil
+	return E57PrettyPrint(w, doc)
 }

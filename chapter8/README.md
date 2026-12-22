@@ -15,7 +15,10 @@ the-gpl service --sp=ftp:9996       # Minimal FTP server
 # Clients (connect to a server)
 the-gpl client --cp=clock:9999
 the-gpl client --cp=reverb:9998
-nc localhost 9997                    # netcat joins the chat room
+the-gpl client --cp=chat:9997       # run in two or more terminals to chat
+
+# The client exits when the service closes the connection. Ctrl-D ends your
+# input; the client still prints the replies on their way, then exits.
 
 # Disk usage
 the-gpl du --dir=$HOME              # concurrent recursive disk usage
@@ -28,7 +31,7 @@ the-gpl du --dir=. --v              # prints each directory size
 
 ```go
 go chapter8.ClockServer(9999)  // sends "15:04:05\n" every second
-chapter8.ClockClient(9999)     // prints received lines
+chapter8.Client("localhost:9999", os.Stdin, os.Stdout) // prints received lines
 ```
 
 Demonstrates: `net.Listen`, `net.Accept`, `goroutine per connection`, `time.Tick`.
@@ -37,20 +40,23 @@ Demonstrates: `net.Listen`, `net.Accept`, `goroutine per connection`, `time.Tick
 
 ```go
 go chapter8.ReverbServer(9998)
-chapter8.ReverbClient(9998)
+chapter8.Client("localhost:9998", os.Stdin, os.Stdout)
 ```
 
 Echoes each line back three times: SHOUTED, normal, then quiet — each in a separate
-goroutine so multiple echoes overlap concurrently.
+goroutine so multiple echoes overlap concurrently. When the client's input ends,
+`Client` closes only its sending side (Exercise 8.3), and the server waits for the
+echoes still running before it closes the connection (Exercise 8.4).
 
 ### Chat Service
 
 ```go
 go chapter8.ChatService(9997)
+chapter8.Client("localhost:9997", os.Stdin, os.Stdout) // one per person
 ```
 
-Multi-user broadcast chat. Three goroutines per connection (reader, writer, broadcaster)
-communicate via channels:
+Multi-user broadcast chat. Each connection has a reader and a writer goroutine, and
+one broadcaster goroutine relays messages to all of them through channels:
 
 ```go
 var (

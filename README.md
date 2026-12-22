@@ -138,7 +138,7 @@ $ nc localhost 9999                 # use Mac netcat 'nc' client on port 9999
 $ the-gpl service --sp=reverb:9998  # --sp servicePort start reverb service on port 9998
 $ the-gpl client  --cp=reverb:9998  # --cp clientPort start reverb client  on port 9998
 $ the-gpl service --sp=chat:9997    # starts a chat service. Join using:
-$ nc localhost 9997                 # Joins chat session as a client
+$ the-gpl client  --cp=chat:9997    # joins the chat; run it in two or more terminals
 ```
 
 ## Building from Local Machine

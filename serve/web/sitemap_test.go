@@ -64,8 +64,8 @@ func Test_sitemapPaths_registered(t *testing.T) {
 	assert.True(t, ok)
 }
 
-// Test_feedItems checks the feed data: newest first, one item a day, unique
-// ids, every link a served page, and nothing left blank.
+// Test_feedItems checks the feed data: newest first, unique ids, every link a
+// served page, and nothing left blank.
 func Test_feedItems(t *testing.T) {
 	require.NotEmpty(t, feedItems)
 	guids := map[string]bool{}
@@ -81,13 +81,22 @@ func Test_feedItems(t *testing.T) {
 		// that shares that date reaches no reader who already got a 304 for it.
 		if i > 0 {
 			assert.True(t, it.Published.Before(feedItems[i-1].Published),
-				"item %q is not older than the one before it; keep newest first, one item a day", it.Title)
+				"item %q is not older than the one before it; keep newest first, and date a same-day item with feedTime", it.Title)
 		}
 	}
 }
 
+// setFeedClock serves the feed as if it were now for the rest of the test.
+func setFeedClock(t *testing.T, now time.Time) {
+	t.Helper()
+	old := feedClock
+	feedClock = func() time.Time { return now }
+	t.Cleanup(func() { feedClock = old })
+}
+
 // Test_feedHandler checks the RSS document and its headers.
 func Test_feedHandler(t *testing.T) {
+	setFeedClock(t, feedItems[0].Published.Add(48*time.Hour))
 	rec := get(t, feedHandler, http.MethodGet, feedXML, nil)
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "application/rss+xml; charset=utf-8", rec.Header().Get("Content-Type"))
@@ -127,13 +136,55 @@ func Test_feedHandler(t *testing.T) {
 	}
 }
 
+// Test_feedHandler_futureItem checks an item dated after the response time
+// gives the response time as Last-Modified and lastBuildDate (RFC 9110
+// section 8.8.2.1), and that a reader holding that date gets 304.
+func Test_feedHandler_futureItem(t *testing.T) {
+	now := feedItems[0].Published.Add(-19*time.Hour - 23*time.Minute - 15*time.Second)
+	setFeedClock(t, now)
+	rec := get(t, feedHandler, http.MethodGet, feedXML, nil)
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, now.UTC().Format(http.TimeFormat), rec.Header().Get("Last-Modified"))
+	assert.Contains(t, rec.Body.String(), "<lastBuildDate>"+now.UTC().Format(time.RFC1123Z)+"</lastBuildDate>")
+
+	since := rec.Header().Get("Last-Modified")
+	rec = get(t, feedHandler, http.MethodGet, feedXML, http.Header{"If-Modified-Since": {since}})
+	assert.Equal(t, http.StatusNotModified, rec.Code)
+}
+
 // Test_feedHandler_notModified checks a reader that already has the newest
-// item gets 304 and no body.
+// item gets 304 and no body, and one with an older copy gets the feed.
 func Test_feedHandler_notModified(t *testing.T) {
-	since := feedItems[0].Published.UTC().Format(http.TimeFormat)
+	setFeedClock(t, feedItems[0].Published.Add(time.Hour))
+	since := get(t, feedHandler, http.MethodGet, feedXML, nil).Header().Get("Last-Modified")
 	rec := get(t, feedHandler, http.MethodGet, feedXML, http.Header{"If-Modified-Since": {since}})
 	assert.Equal(t, http.StatusNotModified, rec.Code)
 	assert.Empty(t, rec.Body.String())
+
+	older := feedItems[1].Published.UTC().Format(http.TimeFormat)
+	rec = get(t, feedHandler, http.MethodGet, feedXML, http.Header{"If-Modified-Since": {older}})
+	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
+// Test_feedModified checks the newest item's date is used unless it is later
+// than now.
+func Test_feedModified(t *testing.T) {
+	day := feedDate(2026, time.December, 23)
+	items := []FeedItem{{Published: day}, {Published: day.Add(-24 * time.Hour)}}
+	assert.Equal(t, day, feedModified(items, day.Add(time.Hour)), "past")
+	assert.Equal(t, day, feedModified(items, day), "now")
+	now := day.Add(-19 * time.Hour)
+	assert.Equal(t, now, feedModified(items, now), "future")
+	assert.True(t, feedModified(nil, now).IsZero(), "empty")
+}
+
+// Test_feedGUID checks a dated item keeps its date-only guid and a timed item
+// adds its time, so two items for one page on one day differ.
+func Test_feedGUID(t *testing.T) {
+	assert.Equal(t, "https://the-gpl.com/chapters#2026-12-23",
+		feedGUID(FeedItem{Path: "/chapters", Published: feedDate(2026, time.December, 23)}))
+	assert.Equal(t, "https://the-gpl.com/chapters#2026-12-23T17:05Z",
+		feedGUID(FeedItem{Path: "/chapters", Published: feedTime(2026, time.December, 23, 17, 5)}))
 }
 
 func Test_feedHandler_head(t *testing.T) {
@@ -144,7 +195,7 @@ func Test_feedHandler_head(t *testing.T) {
 }
 
 func Test_renderFeed_empty(t *testing.T) {
-	out, err := renderFeed(nil)
+	out, err := renderFeed(nil, time.Time{})
 	require.NoError(t, err)
 	assert.NotContains(t, string(out), "<lastBuildDate>")
 	assert.NotContains(t, string(out), "<item>")

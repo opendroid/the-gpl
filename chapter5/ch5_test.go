@@ -1,7 +1,9 @@
 package chapter5
 
 import (
+	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -89,4 +91,117 @@ func fetchLinkAndApply(url string, apply func([]string, *html.Node) []string) ([
 	}
 
 	return nil, fmt.Errorf("invalid apply methid")
+}
+
+// prettySample has one of each kind of node E57PrettyPrint handles: a doctype,
+// a comment, escaped text and attributes, raw script and style text, void,
+// empty and SVG elements, and a namespaced attribute.
+const prettySample = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Tom &amp; Jerry</title>
+<meta charset="utf-8">
+<script>if (a < b && c) { go(); }</script>
+<style>p > a { color: red; }</style>
+</head>
+<body>
+<!-- a comment -->
+<p class="x" title='say "hi"'>One
+two <b>bold</b></p>
+<div></div>
+<br>
+<input type="checkbox" checked>
+<p>1 &lt; 2</p>
+<svg><circle r="4"/><use xlink:href="#c"/></svg>
+</body>
+</html>`
+
+// pretty parses src and returns it pretty-printed.
+func pretty(t *testing.T, src string) string {
+	t.Helper()
+	doc, err := html.Parse(strings.NewReader(src))
+	require.NoError(t, err)
+	var b strings.Builder
+	require.NoError(t, E57PrettyPrint(&b, doc))
+	return b.String()
+}
+
+// TestE57PrettyPrint tests Exercise 5.7 on each kind of node.
+//
+//	go test -run TestE57PrettyPrint -v ./chapter5
+func TestE57PrettyPrint(t *testing.T) {
+	want := `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>
+      Tom &amp; Jerry
+    </title>
+    <meta charset="utf-8"/>
+    <script>
+      if (a < b && c) { go(); }
+    </script>
+    <style>
+      p > a { color: red; }
+    </style>
+  </head>
+  <body>
+    <!-- a comment -->
+    <p class="x" title="say &#34;hi&#34;">
+      One
+      two
+      <b>
+        bold
+      </b>
+    </p>
+    <div></div>
+    <br/>
+    <input type="checkbox" checked=""/>
+    <p>
+      1 &lt; 2
+    </p>
+    <svg>
+      <circle r="4"/>
+      <use xlink:href="#c"/>
+    </svg>
+  </body>
+</html>
+`
+	assert.Equal(t, want, pretty(t, prettySample))
+}
+
+// TestE57PrettyPrint_parses is the test Exercise 5.7 asks for: the output parses
+// back to the same tree, so printing it again gives the same text.
+func TestE57PrettyPrint_parses(t *testing.T) {
+	page, err := os.ReadFile("testdata/page.html")
+	require.NoError(t, err)
+	for name, src := range map[string]string{"sample": prettySample, "page.html": string(page)} {
+		t.Run(name, func(t *testing.T) {
+			once := pretty(t, src)
+			assert.Equal(t, once, pretty(t, once))
+		})
+	}
+}
+
+// TestE57PrettyPrint_writeError checks a failed write is returned, not lost.
+func TestE57PrettyPrint_writeError(t *testing.T) {
+	doc, err := html.Parse(strings.NewReader("<p>hi</p>"))
+	require.NoError(t, err)
+	assert.ErrorIs(t, E57PrettyPrint(failingWriter{}, doc), errWrite)
+}
+
+var errWrite = errors.New("write failed")
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errWrite }
+
+// TestPrettyHTML fetches a page and pretty-prints it; a missing page is an error.
+func TestPrettyHTML(t *testing.T) {
+	srv := newPageServer(t)
+	var b strings.Builder
+	require.NoError(t, PrettyHTML(&b, srv.URL+pagePath))
+	assert.True(t, strings.HasPrefix(b.String(), "<!DOCTYPE html>\n<html>\n  <head>\n"), b.String())
+	assert.Contains(t, b.String(), "\n    <img src=\"/img/logo.png\"/>\n")
+
+	assert.Error(t, PrettyHTML(&b, srv.URL+"/missing"))
 }
