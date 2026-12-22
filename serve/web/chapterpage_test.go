@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/opendroid/the-gpl/drills"
 	"github.com/opendroid/the-gpl/modern"
@@ -44,7 +45,20 @@ func Test_chapterHandler(t *testing.T) {
 				}
 			}
 			assert.Positive(t, n, "a chapter page with no changes since the book")
-			assert.Equal(t, n, strings.Count(body, `class="cp-change"`))
+			assert.Equal(t, n, strings.Count(body, `class="cp-change" id="change-`))
+
+			assert.Equal(t, len(p.KeyIdeas) > 0, strings.Contains(body, `<a href="#ideas">Key ideas`), "the Key ideas link shows only with key ideas")
+			assert.Equal(t, len(p.KeyIdeas), strings.Count(body, `<li class="cp-idea">`))
+			for _, k := range p.KeyIdeas {
+				assert.Contains(t, body, `title="Book section">§`+k.Section+`</span>`)
+				if k.Drill != "" {
+					assert.Contains(t, body, `<a href="#drill-`+k.Drill+`">Drill: `)
+				}
+				if k.Change != "" {
+					assert.Contains(t, body, `<a href="#change-`+k.Change+`">Since the book: `)
+					assert.Contains(t, body, `id="change-`+k.Change+`"`)
+				}
+			}
 
 			for _, d := range ds {
 				if d.Chapter != p.Number {
@@ -144,7 +158,13 @@ func Test_chapterPages_data(t *testing.T) {
 
 func Test_buildChapterPages(t *testing.T) {
 	pages := buildChapterPages(
-		[]chapterPage{{Number: 5, Summary: "Uses `defer`."}, {Number: 8, Summary: "S"}},
+		[]chapterPage{
+			{Number: 5, Summary: "Uses `defer`.", KeyIdeas: []KeyIdea{
+				{Section: "5.1", Text: "Use `x`.", Drill: "x", Change: "c"},
+				{Section: "5.2", Text: "Plain.", Drill: "y", Change: "d"}, // not in chapter 5
+			}},
+			{Number: 8, Summary: "S"},
+		},
 		[]modern.Change{{ID: "a", Chapter: 5}, {ID: "b", Chapter: 8}, {ID: "c", Chapter: 5}, {ID: "d", Chapter: 9}},
 		[]drills.Drill{{ID: "x", Chapter: 5, Question: "Why `x`?"}, {ID: "y", Chapter: 9}},
 	)
@@ -164,6 +184,16 @@ func Test_buildChapterPages(t *testing.T) {
 	assert.Empty(t, pages[8].Drills)
 	assert.Equal(t, "/ask-page?chapter=8", pages[8].AskHref)
 	assert.Equal(t, "https://github.com/opendroid/the-gpl/tree/master/chapter5", p.SourceURL)
+	require.Len(t, p.KeyIdeas, 2)
+	assert.Equal(t, "5.1", p.KeyIdeas[0].Section)
+	assert.Equal(t, template.HTML("Use <code>x</code>."), p.KeyIdeas[0].TextHTML)
+	require.NotNil(t, p.KeyIdeas[0].Drill)
+	assert.Equal(t, "x", p.KeyIdeas[0].Drill.ID)
+	require.NotNil(t, p.KeyIdeas[0].Change)
+	assert.Equal(t, "c", p.KeyIdeas[0].Change.ID)
+	assert.Nil(t, p.KeyIdeas[1].Drill, "a drill from another chapter is not linked")
+	assert.Nil(t, p.KeyIdeas[1].Change, "a change from another chapter is not linked")
+	assert.Empty(t, pages[8].KeyIdeas)
 	assert.False(t, p.HasCommands)
 }
 
@@ -178,6 +208,72 @@ func Test_buildChapterPages_hasCommands(t *testing.T) {
 
 // Test_chapterCards checks that every chapter has a page, so no /chapters
 // card sends a reader off the site.
+// keySection matches a book section such as "8.4" or "8.4.1".
+var keySection = regexp.MustCompile(`^\d+\.\d+(\.\d+)?$`)
+
+// sectionLess reports whether book section a comes before section b.
+func sectionLess(a, b string) bool {
+	as, bs := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(as) && i < len(bs); i++ {
+		x, _ := strconv.Atoi(as[i])
+		y, _ := strconv.Atoi(bs[i])
+		if x != y {
+			return x < y
+		}
+	}
+	return len(as) < len(bs)
+}
+
+func Test_sectionLess(t *testing.T) {
+	assert.True(t, sectionLess("8.4", "8.4.1"))
+	assert.True(t, sectionLess("8.4.4", "8.5"))
+	assert.True(t, sectionLess("8.9", "8.10"), "numeric, not text, order")
+	assert.False(t, sectionLess("8.5", "8.5"))
+	assert.False(t, sectionLess("8.10", "8.9"))
+}
+
+// Test_chapterPages_keyIdeas checks the hand-written key ideas: 5 to 7 a page,
+// sections from the page's own chapter in book order, short text, and links to
+// drills and changes that are on the page.
+func Test_chapterPages_keyIdeas(t *testing.T) {
+	changes, err := modern.Changes()
+	require.NoError(t, err)
+	ds, err := drills.Load()
+	require.NoError(t, err)
+	changeChapter := map[string]int{}
+	for _, c := range changes {
+		changeChapter[c.ID] = c.Chapter
+	}
+	drillChapter := map[string]int{}
+	for _, d := range ds {
+		drillChapter[d.ID] = d.Chapter
+	}
+
+	for _, p := range chapterPages {
+		if len(p.KeyIdeas) == 0 {
+			continue // #134 adds them chapter by chapter
+		}
+		assert.GreaterOrEqual(t, len(p.KeyIdeas), 5, "chapter %d", p.Number)
+		assert.LessOrEqual(t, len(p.KeyIdeas), 7, "chapter %d", p.Number)
+		last := ""
+		for _, k := range p.KeyIdeas {
+			assert.Regexp(t, keySection, k.Section)
+			assert.True(t, strings.HasPrefix(k.Section, strconv.Itoa(p.Number)+"."), "§%s is not in chapter %d", k.Section, p.Number)
+			assert.False(t, sectionLess(k.Section, last), "chapter %d: §%s comes after §%s; keep book order", p.Number, k.Section, last)
+			last = k.Section
+			assert.True(t, strings.HasSuffix(k.Text, "."), "§%s: end with a full stop", k.Section)
+			assert.LessOrEqual(t, utf8.RuneCountInString(k.Text), 300, "§%s: keep a key idea short", k.Section)
+			assert.NotContains(t, k.Text, "  ", "§%s", k.Section)
+			if k.Drill != "" {
+				assert.Equal(t, p.Number, drillChapter[k.Drill], "§%s: drill %q is not in chapter %d", k.Section, k.Drill, p.Number)
+			}
+			if k.Change != "" {
+				assert.Equal(t, p.Number, changeChapter[k.Change], "§%s: change %q is not in chapter %d", k.Section, k.Change, p.Number)
+			}
+		}
+	}
+}
+
 func Test_chapterCards(t *testing.T) {
 	cards := chapterCards()
 	require.Len(t, cards, len(bookChapters))

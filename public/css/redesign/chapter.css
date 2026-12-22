@@ -43,6 +43,14 @@
 .cp-change-title a:hover { color: var(--accent); }
 .cp-change p, .cp-program p { margin-top: 8px; font-size: 14px; line-height: 1.55; }
 
+/* key ideas */
+.cp-ideas { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 14px; max-width: 80ch; }
+.cp-idea { display: grid; grid-template-columns: 76px 1fr; column-gap: 14px; align-items: start; }
+.cp-idea .badge { justify-self: start; margin-top: 2px; }
+.cp-idea p { font-size: 15px; line-height: 1.6; }
+.cp-idea .cp-idea-links { grid-column: 2; margin-top: 4px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.cp-change { scroll-margin-top: 80px; }
+
 /* drills */
 .cp-drill-q { margin-top: 10px; font-size: 15px; line-height: 1.55; }
 .cp-answer { margin-top: 16px; }
@@ -81,4 +89,6 @@
 
 @media (max-width: 640px) {
     .cp-change, .cp-program { padding: 16px; }
+    .cp-idea { grid-template-columns: 1fr; row-gap: 6px; }
+    .cp-idea .cp-idea-links { grid-column: 1; }
 }

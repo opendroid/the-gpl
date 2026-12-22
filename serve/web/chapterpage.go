@@ -26,8 +26,20 @@ const (
 // drills from drills and the tutor questions from chapterPrompts.
 type chapterPage struct {
 	Number   int
-	Summary  string // our own words; may mark code with backquotes
+	Summary  string    // our own words; may mark code with backquotes
+	KeyIdeas []KeyIdea // 5 to 7 of the chapter's main points, in book order
 	Programs []ChapterProgram
+}
+
+// KeyIdea is one of a chapter's main points, in our own words: never the
+// book's text, and never its section titles. It names the book section it
+// comes from and can link to a drill and a /modern change on the same page
+// that cover the same point.
+type KeyIdea struct {
+	Section string // book section, such as "8.4.1"
+	Text    string // one to three sentences; may mark code with backquotes
+	Drill   string // ID of one of the chapter's drills, or ""
+	Change  string // ID of one of the chapter's /modern changes, or ""
 }
 
 // ChapterProgram is one program in the repo, as a chapter page lists it.
@@ -246,6 +258,15 @@ var chapterPages = []chapterPage{
 	{
 		Number:  8,
 		Summary: "Chapter 8 covers goroutines and channels: unbuffered, buffered and one-way channels, pipelines, `select`, and cancelling work by closing a channel. Its examples are small network servers (a clock, an echo server, a chat room), a concurrent web crawler and a parallel disk-usage counter. Since the book, `context` became the standard way to cancel work, `sync.WaitGroup` gained a `Go` method, unused timers no longer need stopping, and Go 1.27 can list goroutines that are blocked for good.",
+		KeyIdeas: []KeyIdea{
+			{Section: "8.1", Text: "`go f()` starts `f` in a new goroutine and returns at once. Goroutines are cheap, so a program can run thousands of them, and when `main` returns the program ends without waiting for the rest."},
+			{Section: "8.4.1", Text: "A send on an unbuffered channel waits until another goroutine takes the value. The two goroutines meet at that moment, so the channel synchronizes them as well as passing the data."},
+			{Section: "8.4.2", Text: "Closing a channel says no more values will come. Receivers still get the values already sent, then the zero value with `ok` false, and a `range` over the channel ends. Sending on a closed channel, or closing it twice, panics.", Drill: "pipeline"},
+			{Section: "8.4.4", Text: "A buffered channel lets senders run ahead of receivers by up to its capacity. If nothing ever receives, a sender blocks forever and its goroutine leaks. A buffer with room for every send prevents that; a buffer that is only larger delays it.", Drill: "leaked-senders", Change: "goroutine-leaks"},
+			{Section: "8.5", Text: "To run a loop's iterations in parallel and wait for all of them, count the goroutines with a `sync.WaitGroup`. Since Go 1.22 each iteration has its own loop variable, so a goroutine started in the loop can use it directly.", Drill: "waitgroup-go", Change: "waitgroup-go"},
+			{Section: "8.7", Text: "`select` waits on several channel operations and runs one that is ready, picking at random when more than one is. A `default` case makes it return at once if none is ready, and a case on a nil channel never runs, which switches that case off.", Drill: "nil-channel-select"},
+			{Section: "8.9", Text: "A goroutine can't be stopped from outside; it has to check whether it should stop. Closing a channel reaches every receiver at once, so it works as a broadcast. `context.Context` now carries that signal, and can add a deadline and the cause.", Drill: "close-broadcast", Change: "context"},
+		},
 		Programs: []ChapterProgram{
 			{
 				Name:   "Clock server",
@@ -381,6 +402,20 @@ func buildChapterPages(pages []chapterPage, changes []modern.Change, ds []drills
 					AnswerHTML:   inlineCode(d.Answer),
 				})
 			}
+		}
+		for _, k := range p.KeyIdeas {
+			v := KeyIdeaView{Section: k.Section, TextHTML: inlineCode(k.Text)}
+			for i := range data.Drills {
+				if data.Drills[i].ID == k.Drill {
+					v.Drill = &data.Drills[i]
+				}
+			}
+			for i := range data.Changes {
+				if data.Changes[i].ID == k.Change {
+					v.Change = &data.Changes[i]
+				}
+			}
+			data.KeyIdeas = append(data.KeyIdeas, v)
 		}
 		for _, prog := range p.Programs {
 			data.HasCommands = data.HasCommands || len(prog.Commands) > 0

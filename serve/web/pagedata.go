@@ -170,6 +170,16 @@ type ChapterDrill struct {
 	QuestionHTML, AnswerHTML template.HTML
 }
 
+// KeyIdeaView is a key idea as a chapter page shows it, with its text escaped
+// and each `backquoted` span set as code. Drill and Change point into the
+// page's own drills and changes, or are nil.
+type KeyIdeaView struct {
+	Section  string
+	TextHTML template.HTML
+	Drill    *ChapterDrill
+	Change   *ModernChange
+}
+
 // ChapterProgramView is a repo program as a chapter page shows it.
 type ChapterProgramView struct {
 	ChapterProgram
@@ -197,6 +207,7 @@ type ChapterPageData struct {
 	Number      int
 	Title       string
 	SummaryHTML template.HTML
+	KeyIdeas    []KeyIdeaView
 	Changes     []ModernChange // the chapter's changes since the book, in book order
 	Drills      []ChapterDrill
 	Programs    []ChapterProgramView
