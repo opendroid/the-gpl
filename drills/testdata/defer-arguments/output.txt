@@ -1,0 +1,3 @@
+main ends with x = 2
+deferred closure sees x = 2
+deferred call got x = 1

@@ -1,0 +1,3 @@
+open /no/such/dir/config.json
+true
+false
