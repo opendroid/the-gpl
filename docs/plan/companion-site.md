@@ -9,6 +9,8 @@ same scope. Change it through a PR when a decision changes.
   modern Go. It is not a general Go portal: go.dev, the Go wiki, awesome-go and Golang Weekly
   already cover that, for free.
 - **Verdict: VALIDATE.** Ship the `/modern` page first and check for demand, then build drills.
+  On 2026-12-22 the user chose to build phase B without waiting for that check; the
+  checkpoint still reads demand.
 - **MVP:** about 36 h, which is about 12 weeks at 3 h/week (estimate).
 - **Cost:** about $0/month for infrastructure. The tutor is the only variable cost, capped at
   500 model calls a day.
@@ -85,9 +87,9 @@ would now cover about 1,300 calls a day.
 | A | Switch the tutor to Haiku 5.5 | 1 h | Done (#98) |
 | A | Search Console, generated sitemap, RSS | 1 h | Done (#100) |
 | A | `/modern` page: book vs. now, by chapter and Go release | 6 h | Done (#104), live 2026-12-21; book section numbers checked against the book 2026-12-22 |
-| — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | Due about 2027-01-11; the rest of phase B waits on it. The r/golang post went up 2026-12-22 and Reddit's site-wide filter held it at once; the moderators were asked to approve it. If it is not visible by about 2026-12-26, post in another channel so the checkpoint still measures something |
+| — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | Due about 2027-01-11. On 2026-12-22 the user chose to start the rest of phase B now, so it no longer gates phase B; it still reads demand, which informs phase C's launch posts and later work. The r/golang post went up 2026-12-22 and Reddit's site-wide filter held it at once; the moderators were asked to approve it. If it is not visible by about 2026-12-26, post in another channel so the checkpoint still measures something |
 | B | Drill harness in CI (each drill runs with its own `go.mod`, shown output must match) | 4 h | Done (#106), built before the checkpoint by choice on 2026-12-21; the two sample drills were reviewed 2026-12-22 |
-| B | Chapter page template; chapters 5, 8, 9 | 6 h | |
+| B | Chapter page template; chapters 5, 8, 9 | 6 h | Done (#117): `/chapters/5`, `/8`, `/9`; chapters 8 and 9 have no drills yet |
 | B | 30 drills (write + review) | 9 h | |
 | B | Time-layout tool | 3 h | |
 | B | Home page revamp; Playground links | 2 h | |

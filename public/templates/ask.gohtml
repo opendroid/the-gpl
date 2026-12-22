@@ -92,11 +92,19 @@ function fillPrompt(btn) {
 }
 
 // Wire up chapter-driven suggestions + a real, selectable default question.
+// A link may preselect a chapter and fill in a question: /ask-page?chapter=8&q=...
+// It only fills the form; nothing is sent until the user presses Ask.
 (function() {
     var sel = document.getElementById('chapterSelect');
     var input = document.getElementById('questionInput');
+    var params = new URLSearchParams(window.location.search);
+    var chapter = params.get('chapter');
+    if (Array.prototype.some.call(sel.options, function(o) { return o.value === chapter; })) {
+        sel.value = chapter;
+    }
+    var q = (params.get('q') || '').trim().slice(0, input.maxLength);
     renderChips(sel.value);
-    input.value = defaultTextFor(sel.value);
+    input.value = q || defaultTextFor(sel.value);
     sel.addEventListener('change', function() {
         renderChips(sel.value);
         if (isReplaceable(input.value)) {

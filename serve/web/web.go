@@ -100,6 +100,9 @@ func init() {
 
 	// Content pages
 	handlers["/chapters"] = chaptersHandler
+	for _, p := range chapterPages {
+		handlers[chapterPagePath(p.Number)] = chapterHandler(p.Number)
+	}
 	handlers["/modern"] = modernHandler
 	handlers["/ask-page"] = askPageHandler
 

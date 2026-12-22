@@ -7,19 +7,19 @@ sequential processes (CSP) model: goroutines, channels, `select`, and cancellati
 
 ```bash
 # Services (start a server)
-the-gpl service -sp="clock:9999"    # TCP clock — broadcasts current time every second
-the-gpl service -sp="reverb:9998"   # TCP reverb — echoes back in SHOUT then fade
-the-gpl service -sp="chat:9997"     # TCP broadcast chat room
-the-gpl service -sp="ftp:9996"      # Minimal FTP server
+the-gpl service --sp=clock:9999     # TCP clock — broadcasts current time every second
+the-gpl service --sp=reverb:9998    # TCP reverb — echoes back in SHOUT then fade
+the-gpl service --sp=chat:9997      # TCP broadcast chat room
+the-gpl service --sp=ftp:9996       # Minimal FTP server
 
 # Clients (connect to a server)
-the-gpl client -cp="clock:9999"
-the-gpl client -cp="reverb:9998"
+the-gpl client --cp=clock:9999
+the-gpl client --cp=reverb:9998
 nc localhost 9997                    # netcat joins the chat room
 
 # Disk usage
 the-gpl du --dir=$HOME              # concurrent recursive disk usage
-the-gpl du --dir=. --verbose        # prints each directory size
+the-gpl du --dir=. --v              # prints each directory size
 ```
 
 ## Services

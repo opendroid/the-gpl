@@ -184,7 +184,7 @@ func chaptersHandler(w http.ResponseWriter, _ *http.Request) {
 	slog.Info("chaptersHandler.")
 	data := ChaptersPageData{
 		Active:   Chapters.String(),
-		Chapters: bookChapters,
+		Chapters: chapterCards(),
 	}
 	if err := templates.ExecuteTemplate(w, ChaptersPage, &data); err != nil {
 		slog.Error("chaptersHandler", "err", err)

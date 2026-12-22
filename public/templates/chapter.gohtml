@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Chapter {{.Number}}, {{.Title}}, in modern Go — The GPL</title>
+    <meta name="description" content="A companion to chapter {{.Number}} of The Go Programming Language, {{.Title}}: {{len .Changes}} changes in Go since the book{{with .Drills}}, {{len .}} drills with checked output{{end}}, and programs from the repo to run.">
+    {{template "head"}}
+    <link rel="stylesheet" href="/public/css/redesign/modern.css">
+    <link rel="stylesheet" href="/public/css/redesign/chapter.css">
+</head>
+<body>
+{{template "navflex" .Active}}
+<main role="main">
+    <section class="container-960 fade-up cp-section">
+        <a class="demo-back" href="/chapters">&larr; All chapters</a>
+        <div class="kicker">// chapter {{printf "%02d" .Number}}</div>
+        <h1>{{.Title}}</h1>
+        <p class="lede cp-lede">{{.SummaryHTML}}</p>
+
+        <nav class="cp-jump" aria-label="On this page">
+            <a href="#changes">Since the book <span>{{len .Changes}}</span></a>
+            {{with .Drills}}<a href="#drills">Drills <span>{{len .}}</span></a>{{end}}
+            <a href="#programs">In this repo <span>{{len .Programs}}</span></a>
+            <a href="#tutor">Ask the tutor</a>
+        </nav>
+
+        <section class="cp-block" id="changes">
+            <h2>Since the book</h2>
+            <p class="cp-note">What changed in Go since the book's Go 1.5, filed under the book section where the topic comes up. Each entry links to its full version on <a href="/modern">Modern Go</a>, with the code before and after and a tested example.</p>
+            <ol class="cp-changes">
+                {{range .Changes}}
+                <li class="cp-change">
+                    <div class="mc-meta">
+                        <span class="badge badge-route" title="Book section">§{{.Section}}</span>
+                        <span class="badge badge-tag">Go {{.Go}}</span>
+                    </div>
+                    <h3 class="cp-change-title"><a href="/modern#{{.ID}}">{{.TitleHTML}}</a></h3>
+                    <p>{{.NowHTML}}</p>
+                </li>
+                {{end}}
+            </ol>
+        </section>
+
+        {{with .Drills}}
+        <section class="cp-block" id="drills">
+            <h2>Drills</h2>
+            <p class="cp-note">Read the program, decide what it prints, then open the answer. Each output shown comes from running the program in a module whose go.mod names that Go version; a test checks every one before each deploy.</p>
+            {{range .}}
+            <article class="mc cp-drill" id="drill-{{.ID}}">
+                <h3 class="mc-title"><a href="#drill-{{.ID}}">{{.Title}}</a></h3>
+                <p class="cp-drill-q">{{.QuestionHTML}}</p>
+                <pre class="mc-code"><code>{{.Code}}</code></pre>
+                <details class="cp-answer">
+                    <summary>Show the answer</summary>
+                    {{range .Runs}}
+                    <div class="mc-label">Output with go {{.Go}} in go.mod{{if .Latest}} (latest){{end}}</div>
+                    <pre class="mc-output">{{.Output}}</pre>
+                    {{end}}
+                    <p>{{.AnswerHTML}}</p>
+                </details>
+            </article>
+            {{end}}
+        </section>
+        {{end}}
+
+        <section class="cp-block" id="programs">
+            <h2>In this repo</h2>
+            <p class="cp-note">Programs for this chapter in <a href="https://github.com/opendroid/the-gpl" rel="noopener">opendroid/the-gpl</a>. To run the commands, install the CLI with <code>go install github.com/opendroid/the-gpl@latest</code>.</p>
+            <ul class="cp-programs">
+                {{range .Programs}}
+                <li class="cp-program">
+                    <div class="cp-program-head">
+                        <h3>{{.Name}}</h3>
+                        {{range .Exercises}}<span class="badge badge-route">Exercise {{.}}</span>{{end}}
+                    </div>
+                    <p>{{.WhatHTML}}</p>
+                    <a class="cp-source" href="{{.SourceURL}}" rel="noopener">{{.Source}}</a>
+                    {{with .Commands}}<pre class="cp-shell">{{range .}}{{.}}
+{{end}}</pre>{{end}}
+                </li>
+                {{end}}
+            </ul>
+        </section>
+
+        <section class="cp-block" id="tutor">
+            <h2>Ask the tutor</h2>
+            <p class="cp-note">The tutor is an AI (Claude) that answers questions about this chapter. Check what it says against the book and the code.</p>
+            <div class="cp-prompts">
+                {{range .Prompts}}<a class="chip" href="{{.Href}}">{{.Label}}</a>
+                {{end}}<a class="chip" href="{{.AskHref}}">your own question</a>
+            </div>
+        </section>
+
+        <nav class="cp-pages" aria-label="Chapter pages">
+            {{range .Pages}}
+            <a class="modern-toc-item{{if eq .Number $.Number}} cp-current{{end}}" href="{{.Path}}"{{if eq .Number $.Number}} aria-current="page"{{end}}>
+                <span class="modern-toc-no">{{printf "%02d" .Number}}</span>
+                <span class="modern-toc-title">{{.Title}}</span>
+            </a>
+            {{end}}
+        </nav>
+        <p class="cp-note cp-built">Built and tested with {{.Toolchain}}.</p>
+    </section>
+</main>
+{{template "footer"}}
+</body>
+</html>
