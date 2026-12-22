@@ -1,21 +1,23 @@
 # the-gpl
-[![Build Status](https://travis-ci.org/opendroid/the-gpl.svg?branch=master)](https://travis-ci.org/opendroid/the-gpl)
+[![CI](https://github.com/opendroid/the-gpl/actions/workflows/ci.yml/badge.svg)](https://github.com/opendroid/the-gpl/actions/workflows/ci.yml)
 
-[The Go Programming 
-Language](https://www.amazon.com/Programming-Language-Addison-Wesley-Professional-Computing/dp/0134190440) 
-is a seminal programming language authored by Avengers: _Alan A. A. Donovan_ and _Brian W. Kernighan_. 
-This git repo is an attempt to share my learning from this book to showcase problems posed in the book and then some. 
-The source-code by authors is on GitHub at [gopl.io](https://github.com/adonovan/gopl.io/).
+Worked examples and exercises from the book
+[*The Go Programming Language*](https://www.gopl.io/) by Alan A. A. Donovan and Brian W. Kernighan,
+plus notes on what has changed in Go since the book, which teaches Go 1.5.
+The authors' own code is at [adonovan/gopl.io](https://github.com/adonovan/gopl.io/).
 
-You can experience the deployed artifacts on the web as:
-1. GPC Cloud Run `the-gpl-book` service.
-   - [Home](https://the-gpl.com/index), [About](https://the-gpl.com/about) 
-   - [Post data](https://the-gpl.com/index?q="hello"&l="TheGOGPL"&a="Pike+Donovan")
-   - [Lissajous Graph](https://the-gpl.com/lis)
-   - [Mandel](https://the-gpl.com/mandel), [Black & White](https://the-gpl.com/mandelbw)
-   - Surfaces: [Sinc](https://the-gpl.com/sinc), [Eggs](https://the-gpl.com/egg), [Valley](https://the-gpl.com/valley), [Sq](https://the-gpl.com/sq)
-2. As [docker container image](https://hub.docker.com/repository/docker/uopendocker/the-gpl).
-3. Curls eg: `curl https://the-gpl.com/who`
+The companion site, [the-gpl.com](https://the-gpl.com/), has:
+- [What changed since the book](https://the-gpl.com/modern), filed under the book's chapters.
+  Every example on the page is a Go test that CI runs.
+- [Chapter pages](https://the-gpl.com/chapters) with a summary, key ideas, the repo's programs
+  for that chapter, and idiom drills whose outputs are checked against the latest Go.
+- [A Go tutor](https://the-gpl.com/ask-page), powered by Claude, that answers questions about each chapter.
+- Programs from the book running live: [Lissajous](https://the-gpl.com/lis),
+  [Mandelbrot](https://the-gpl.com/mandel) ([black and white](https://the-gpl.com/mandelbw)), and surfaces
+  ([sinc](https://the-gpl.com/sinc), [eggs](https://the-gpl.com/egg), [valley](https://the-gpl.com/valley),
+  [square](https://the-gpl.com/sq)).
+
+The site runs on Google Cloud Run, built from this repo's `Dockerfile`.
 
 ## Running from Web
 You can start a webserver and see simple web-server examples. The command is:
