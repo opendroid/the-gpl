@@ -111,9 +111,10 @@ var chapterPages = []chapterPage{
 				},
 			},
 			{
-				Name:   "Echo server",
-				What:   "Each line you type comes back three times, loud, normal and quiet, two seconds apart. Each echo runs in its own goroutine, so a new line can start before the last one fades. Start the service, then the client in a second terminal, and type a line.",
-				Source: "chapter8/reverbService.go",
+				Name:      "Echo server",
+				What:      "Each line you type comes back three times, loud, normal and quiet, two seconds apart. Each echo runs in its own goroutine, so a new line can start before the last one fades. Start the service, then the client in a second terminal, and type a line. Ctrl-D ends your input: the service finishes the echoes still running before it closes, and the client prints them, then exits.",
+				Source:    "chapter8/reverbService.go",
+				Exercises: []string{"8.4"},
 				Commands: []string{
 					"the-gpl service --sp=reverb:9998",
 					"the-gpl client --cp=reverb:9998",
@@ -121,11 +122,11 @@ var chapterPages = []chapterPage{
 			},
 			{
 				Name:   "Chat room",
-				What:   "One broadcaster goroutine owns the set of clients and relays every message to all of them; the others reach it only through channels. Start the service, then join from two or more terminals with `nc`.",
+				What:   "One broadcaster goroutine owns the set of clients and relays every message to all of them; the others reach it only through channels. Start the service, then run the client in two or more terminals.",
 				Source: "chapter8/chatService.go",
 				Commands: []string{
 					"the-gpl service --sp=chat:9997",
-					"nc localhost 9997",
+					"the-gpl client --cp=chat:9997",
 				},
 			},
 			{

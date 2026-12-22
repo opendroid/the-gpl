@@ -4,6 +4,7 @@ package chapter8
 import (
 	"fmt"
 	"log/slog"
+	"os"
 	"strconv"
 	"strings"
 
@@ -11,7 +12,7 @@ import (
 )
 
 // NewServiceCmd creates the service command
-// eg: the-gpl service --sp="clock:9999" # Starts a clock service on port 9999.
+// eg: the-gpl service --sp=clock:9999 # Starts a clock service on port 9999.
 func NewServiceCmd() *cobra.Command {
 	var serverPort string
 
@@ -22,7 +23,7 @@ func NewServiceCmd() *cobra.Command {
 		Run: func(cmd *cobra.Command, args []string) {
 			params := strings.Split(serverPort, ":")
 			if len(params) < 2 {
-				fmt.Printf("Invalid input: %q. Expect -sp=\"clock:9999\"", serverPort)
+				fmt.Printf("Invalid input: %q. Expect --sp=clock:9999\n", serverPort)
 				return
 			}
 			service := params[0]
@@ -52,7 +53,7 @@ func NewServiceCmd() *cobra.Command {
 }
 
 // NewClientCmd creates the client command
-// eg: the-gpl client --cp="clock:9999"
+// eg: the-gpl client --cp=clock:9999
 func NewClientCmd() *cobra.Command {
 	var clientPort string
 
@@ -63,18 +64,17 @@ func NewClientCmd() *cobra.Command {
 		Run: func(cmd *cobra.Command, args []string) {
 			params := strings.Split(clientPort, ":")
 			if len(params) < 2 {
-				fmt.Printf("Invalid input: %q. Expect -cp=\"clock:9999\"", clientPort)
+				fmt.Printf("Invalid input: %q. Expect --cp=clock:9999\n", clientPort)
 				return
 			}
 			client := params[0]
 			port, _ := strconv.Atoi(params[1])
 			switch client {
-			case "clock":
+			case "clock", "reverb", "chat":
 				fmt.Printf("Started %q client on %d\n", client, port)
-				ClockClient(port)
-			case "reverb":
-				fmt.Printf("Started %q client on %d\n", client, port)
-				ReverbClient(port)
+				if err := Client(fmt.Sprintf("localhost:%d", port), os.Stdin, os.Stdout); err != nil {
+					fmt.Printf("client %s: %v\n", client, err)
+				}
 			default:
 				fmt.Printf("client %s not implemented\n", client)
 			}

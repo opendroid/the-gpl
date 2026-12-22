@@ -59,10 +59,15 @@ func broadcast() {
 	}
 }
 
-// chatHandler
+// chatHandler joins c to the room: it relays each line c sends to everyone,
+// and when c's input ends it leaves and closes c.
 func chatHandler(c net.Conn) {
 	client := make(chan string) // Outgoing channel, to send messages to user
-	go clientMessage(c, client)
+	written := make(chan struct{})
+	go func() {
+		clientMessage(c, client)
+		close(written)
+	}()
 	who := c.RemoteAddr().String()
 	client <- "Welcome " + who + "."
 	messages <- who + " entered chat."
@@ -79,8 +84,9 @@ func chatHandler(c net.Conn) {
 	}
 
 	// connection ended
-	leaving <- client
+	leaving <- client // broadcast closes client, which ends clientMessage
 	messages <- who + " has left the chat."
+	<-written // messages already sent to this client reach it before c closes
 	_ = c.Close()
 }
 
