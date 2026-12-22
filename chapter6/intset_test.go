@@ -3,6 +3,8 @@ package chapter6
 import (
 	"sort"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 var testInts = struct {
@@ -152,41 +154,99 @@ func TestIntSet_Elements(t *testing.T) {
 	t.Logf("Elements A: %v", setA.Elements())
 }
 
-// TestIntSet_Elements gets intersection of two sets
-//
-//	cd chapter 6
-//	go test -run TestIntSet_IntersectWith -v
-func TestIntSet_IntersectWith(t *testing.T) {
-	setA := NewWithInts(testInts.a...)
-	setB := NewWithInts(testInts.b...)
-	intersectAB := setA.IntersectWith(setB)
-	t.Logf("Set A: %v", setA)
-	t.Logf("Set B: %v", setB)
-	t.Logf("Set intersectAB: %v", intersectAB)
+// setOps lists the pairs of sets the set-operation tests run on.
+var setOps = []struct {
+	name string
+	a, b []uint
+}{
+	{"overlapping", []uint{1, 2, 3}, []uint{2, 3, 4}},
+	{"test sets", testInts.a, testInts.b},
+	{"disjoint", []uint{0, 64, 128}, []uint{1, 65, 129}},
+	{"identical", []uint{5, 70, 700}, []uint{5, 70, 700}},
+	{"one empty", []uint{3, 300}, nil},
+	{"both empty", nil, nil},
 }
 
-// TestIntSet_DifferenceWith gets difference of two sets
-//
-//	cd chapter 6
-//	go test -run TestIntSet_DifferenceWith -v
-func TestIntSet_DifferenceWith(t *testing.T) {
-	setA := NewWithInts(testInts.a...)
-	setB := NewWithInts(testInts.b...)
-	diffAB := setA.DifferenceWith(setB)
-	t.Logf("Set A: %v", setA)
-	t.Logf("Set B: %v", setB)
-	t.Logf("Set intersectAB: %v", diffAB)
+// want applies keep to each number in a or b and returns, sorted, those it keeps.
+// It is the model the set operations are checked against.
+func want(a, b []uint, keep func(inA, inB bool) bool) []uint {
+	inA, inB := map[uint]bool{}, map[uint]bool{}
+	for _, v := range a {
+		inA[v] = true
+	}
+	for _, v := range b {
+		inB[v] = true
+	}
+	r := []uint{}
+	seen := map[uint]bool{}
+	for _, v := range append(append([]uint{}, a...), b...) {
+		if !seen[v] && keep(inA[v], inB[v]) {
+			r = append(r, v)
+		}
+		seen[v] = true
+	}
+	sort.Slice(r, func(i, j int) bool { return r[i] < r[j] })
+	return r
 }
 
-// TestIntSet_SymmetricDifference gets symmetric difference of two sets
+// checkSet fails the test if got does not hold exactly the numbers in w.
+func checkSet(t *testing.T, got *IntSet, w []uint) {
+	t.Helper()
+	assert.Equal(t, w, append([]uint{}, got.Elements()...), "elements") // nil and empty both mean no elements
+	assert.Equal(t, len(w), got.Len(), "Len")
+	for _, v := range w {
+		assert.True(t, got.Has(v), "Has(%d)", v)
+	}
+}
+
+// TestIntSet_setOperations checks union, intersection, difference and
+// symmetric difference, and that only UnionWith changes its receiver.
 //
-//	cd chapter 6
-//	go test -run TestIntSet_SymmetricDifference -v
-func TestIntSet_SymmetricDifference(t *testing.T) {
-	setA := NewWithInts(testInts.a...)
-	setB := NewWithInts(testInts.b...)
-	symDiffAB := setA.SymmetricDifference(setB)
-	t.Logf("Set A: %v", setA)
-	t.Logf("Set B: %v", setB)
-	t.Logf("Set symDiffAB: %v", symDiffAB)
+//	go test -run TestIntSet_setOperations -v ./chapter6
+func TestIntSet_setOperations(t *testing.T) {
+	for _, tc := range setOps {
+		t.Run(tc.name, func(t *testing.T) {
+			a, b := NewWithInts(tc.a...), NewWithInts(tc.b...)
+			wantA := want(tc.a, nil, func(inA, _ bool) bool { return inA })
+			wantB := want(tc.b, nil, func(inA, _ bool) bool { return inA })
+
+			checkSet(t, a.IntersectWith(b), want(tc.a, tc.b, func(inA, inB bool) bool { return inA && inB }))
+			// DifferenceWith returns its argument minus its receiver: b − a.
+			checkSet(t, a.DifferenceWith(b), want(tc.a, tc.b, func(inA, inB bool) bool { return inB && !inA }))
+			checkSet(t, a.SymmetricDifference(b), want(tc.a, tc.b, func(inA, inB bool) bool { return inA != inB }))
+			checkSet(t, b.SymmetricDifference(a), want(tc.a, tc.b, func(inA, inB bool) bool { return inA != inB }))
+			checkSet(t, a, wantA) // unchanged
+			checkSet(t, b, wantB) // unchanged
+
+			a.UnionWith(b)
+			checkSet(t, a, want(tc.a, tc.b, func(inA, inB bool) bool { return inA || inB }))
+			checkSet(t, b, wantB)
+		})
+	}
+}
+
+// TestIntSet_Len checks that adding a number twice counts it once, and that
+// removing a number not in the set changes nothing.
+//
+//	go test -run TestIntSet_Len -v ./chapter6
+func TestIntSet_Len(t *testing.T) {
+	s := NewWithInts(1, 64, 128)
+	s.Add(1)
+	s.AddInts(64, 64, 128)
+	checkSet(t, s, []uint{1, 64, 128})
+
+	s.Remove(2)
+	s.Remove(1)
+	s.Remove(1)
+	checkSet(t, s, []uint{64, 128})
+
+	c := s.Copy()
+	c.Add(64)
+	checkSet(t, c, []uint{64, 128})
+
+	e := New()
+	e.UnionWith(NewWithInts(5, 500))
+	checkSet(t, e, []uint{5, 500})
+
+	checkSet(t, NewWithInts(testInts.a...), want(testInts.a, nil, func(inA, _ bool) bool { return inA }))
 }
