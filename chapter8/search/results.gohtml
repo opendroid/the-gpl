@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{with .Query}}{{.}} · {{end}}Search with a deadline — The GPL</title>
+    <meta name="description" content="Search Wikipedia with a deadline: a Go handler gives each search a context with a timeout, from chapter 8 of The Go Programming Language.">
+    {{template "head"}}
+    <link rel="stylesheet" href="/public/css/redesign/search.css">
+</head>
+<body>
+{{template "navflex" .Active}}
+<main role="main">
+    <section class="container-820 fade-up search-section">
+        <a class="demo-back" href="/demos">&larr; all demos</a>
+        <div class="kicker">// chapter 8 &middot; context</div>
+        <h1>Search with a deadline</h1>
+        <p class="lede search-lede">This page searches Wikipedia. The Go handler gives each search a <code>context</code> with a timeout, and when the timeout passes, the request to Wikipedia stops. Set the timeout to <code>1ms</code> to see a search cut off. From <a href="/chapters/8">chapter 8</a>.</p>
+
+        <form class="search-form" action="/search" method="get" role="search">
+            <label class="search-field search-query">
+                <span>search</span>
+                <input type="search" name="q" value="{{.Query}}" maxlength="{{.MaxQuery}}" required>
+            </label>
+            <label class="search-field search-timeout">
+                <span>timeout</span>
+                <input type="text" name="timeout" value="{{.Timeout}}" spellcheck="false" autocapitalize="off">
+            </label>
+            <button type="submit" class="btn btn-accent">Search &rarr;</button>
+        </form>
+
+        {{with .Message}}<p class="search-message" role="alert">{{.}}</p>{{end}}
+        {{if .Done}}
+        <p class="search-status">Wikipedia answered in {{.Elapsed}}, within the {{.Timeout}} timeout.</p>
+        {{if .Results}}
+        <ol class="search-results" role="list">
+            {{range .Results}}<li><a href="{{.URL}}" rel="noopener">{{.Title}}</a></li>
+            {{end}}
+        </ol>
+        {{else}}
+        <p class="search-status">No articles matched.</p>
+        {{end}}
+        <p class="search-credit">Results from <a href="https://en.wikipedia.org/" rel="noopener">Wikipedia</a>.</p>
+        {{end}}
+        <p class="search-credit"><a href="https://github.com/opendroid/the-gpl/tree/master/chapter8/search" rel="noopener">Source code</a></p>
+    </section>
+</main>
+{{template "footer"}}
+</body>
+</html>

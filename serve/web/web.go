@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html/template"
 	"log/slog"
 	"math"
 	"net/http"
@@ -30,6 +31,10 @@ import (
 // mutex provides safe read and write for counter variable
 var mutex sync.Mutex
 var counter int
+
+// searchGateway runs /search's searches against Wikipedia. The Wikipedia
+// client needs no key and connects only when a search runs, so it is made here.
+var searchGateway = clients.NewGateway(nil, nil, clients.NewWikiSearch())
 
 // tutor answers /ask questions, serving exact-match repeats from a cache. It is
 // built on first use and guarded by tutorMu, since handlers run concurrently.
@@ -69,7 +74,7 @@ var handlers = map[string]func(http.ResponseWriter, *http.Request){
 	"/lisimage.gif":      lissajous.Figure,
 	"/mandelimage.png":   chapter3.MBGraphHandler,
 	"/mandelbwimage.png": chapter3.MBGraphBWHandler,
-	"/search":            limitSearches(newSearchLimiter(), search.Query),
+	"/search":            limitSearches(newSearchLimiter(), search.Handler(searchGateway, func() *template.Template { return templates })),
 	"/who":               gitInfoHandler,
 	"/index":             indexHandler, // template pages
 	"/about":             aboutHandler,

@@ -24,7 +24,7 @@ func TestGateway_Ask_Success(t *testing.T) {
 		Return("A goroutine is a lightweight thread.", nil).
 		Times(1)
 
-	gw := clients.NewGateway(nil, mockClient)
+	gw := clients.NewGateway(nil, mockClient, nil)
 	answer, err := gw.Ask(context.Background(), "What is a goroutine?", "")
 	assert.NoError(t, err)
 	assert.Equal(t, "A goroutine is a lightweight thread.", answer)
@@ -47,7 +47,7 @@ func TestGateway_Ask_ChapterContext(t *testing.T) {
 		}).
 		Times(1)
 
-	gw := clients.NewGateway(nil, mockClient)
+	gw := clients.NewGateway(nil, mockClient, nil)
 	answer, err := gw.Ask(context.Background(), "How does HTML traversal work?", "package chapter5")
 	assert.NoError(t, err)
 	assert.Equal(t, "It walks the DOM tree.", answer)
@@ -64,7 +64,7 @@ func TestGateway_Ask_Error(t *testing.T) {
 		Return("", fmt.Errorf("claude API error: rate limited")).
 		Times(1)
 
-	gw := clients.NewGateway(nil, mockClient)
+	gw := clients.NewGateway(nil, mockClient, nil)
 	answer, err := gw.Ask(context.Background(), "What is a goroutine?", "")
 	assert.Error(t, err)
 	assert.Equal(t, "", answer)
@@ -81,7 +81,7 @@ func TestGateway_Converse_Success(t *testing.T) {
 		Return([]string{"hi there"}, nil).
 		Times(1)
 
-	gw := clients.NewGateway(mockBot, nil)
+	gw := clients.NewGateway(mockBot, nil, nil)
 	s := clients.NewDialogflowSession(clients.DialogflowDraft, "test-project")
 	responses, err := gw.Converse(s, "hello")
 	assert.NoError(t, err)
@@ -110,6 +110,27 @@ func TestGateway_Ask_SendsSharedPromptAndContent(t *testing.T) {
 		Return("a", nil).
 		Times(1)
 
-	_, err := clients.NewGateway(nil, mockClient).Ask(context.Background(), "q", "ctx")
+	_, err := clients.NewGateway(nil, mockClient, nil).Ask(context.Background(), "q", "ctx")
 	assert.NoError(t, err)
+}
+
+// TestGateway_Search: the Gateway passes the search to its Wikipedia client
+// and returns what it found.
+func TestGateway_Search(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	wiki := clientsMock.NewMockWikiSearcher(mockCtrl)
+	want := []clients.WikiResult{{Title: "Coroutine", URL: "https://en.wikipedia.org/wiki/Coroutine"}}
+	wiki.EXPECT().Search(gomock.Any(), "goroutine").Return(want, nil).Times(1)
+
+	got, err := clients.NewGateway(nil, nil, wiki).Search(context.Background(), "goroutine")
+
+	assert.NoError(t, err)
+	assert.Equal(t, want, got)
+}
+
+// TestGateway_Search_noClient: a Gateway made without a Wikipedia client
+// returns an error rather than panicking.
+func TestGateway_Search_noClient(t *testing.T) {
+	_, err := clients.NewGateway(nil, nil, nil).Search(context.Background(), "goroutine")
+	assert.ErrorContains(t, err, "no Wikipedia client")
 }

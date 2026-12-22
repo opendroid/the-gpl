@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/opendroid/the-gpl/chapter8/search"
 )
 
 // templatesGlob names the page templates, relative to the directory the server
@@ -24,12 +26,17 @@ const templatesGlob = "public/templates/*.gohtml"
 // handler logs the error.
 var templates = template.New("")
 
-// loadTemplates parses the templates matching glob and makes them the ones the
-// handlers render. On error it leaves the current templates in place.
+// loadTemplates parses the templates matching glob, adds the search page, which
+// is built into the binary and uses their head, navigation and footer, and makes
+// them the ones the handlers render. On error it leaves the current templates in
+// place.
 func loadTemplates(glob string) error {
 	t, err := template.ParseGlob(glob)
 	if err != nil {
 		return fmt.Errorf("parse templates %s: %w", glob, err)
+	}
+	if err := search.AddTemplate(t); err != nil {
+		return err
 	}
 	templates = t
 	return nil

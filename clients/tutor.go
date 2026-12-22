@@ -85,7 +85,7 @@ func (l *LazyGateway) Ask(ctx context.Context, question, chapterContext string) 
 			l.mu.Unlock()
 			return "", err
 		}
-		l.gw = NewGateway(nil, client)
+		l.gw = NewGateway(nil, client, nil)
 	}
 	gw := l.gw
 	l.mu.Unlock()
