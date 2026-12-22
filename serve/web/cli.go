@@ -3,6 +3,7 @@ package web
 import (
 	"fmt"
 	"log/slog"
+	"os"
 
 	"github.com/spf13/cobra"
 )
@@ -15,7 +16,11 @@ func NewServerCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "server",
 		Short: "Start HTTP server",
-		Long:  `Starts the HTTP server on the specified port.`,
+		Long: `Starts the HTTP server on the specified port.
+
+The server reads its pages from public/ in a clone of the repo. Run it from the
+root of the clone, or set ` + GPLPathEnv + ` to that directory.`,
+		Example: "  the-gpl server --port=8080\n  " + GPLPathEnv + "=$HOME/src/the-gpl the-gpl server --port=8080",
 		Run: func(cmd *cobra.Command, args []string) {
 			startServer(port)
 		},
@@ -40,5 +45,27 @@ func startServer(port int) {
 	slog.Info(fmt.Sprintf("%s/mandelbw", prefix))
 	slog.Info(fmt.Sprintf("%s/incr", prefix))
 	slog.Info(fmt.Sprintf("%s/counter", prefix))
-	Start(port)
+	if err := Start(port); err != nil {
+		slog.Error("server stopped", "err", err)
+		if IsNoSiteFiles(err) {
+			_, _ = fmt.Fprint(os.Stderr, siteHelp)
+		}
+		os.Exit(1)
+	}
 }
+
+// siteHelp tells someone who started the server in the wrong place how to
+// start it where it can find its pages.
+const siteHelp = `
+the-gpl server needs the site's files, which are in public/ in a clone of the repo.
+Run it from the root of a clone:
+
+  git clone https://github.com/opendroid/the-gpl
+  cd the-gpl
+  the-gpl server --port=8080
+
+or set ` + GPLPathEnv + ` to the clone's root and run it from anywhere:
+
+  export ` + GPLPathEnv + `="$HOME/src/the-gpl"
+  the-gpl server --port=8080
+`

@@ -127,7 +127,13 @@ func init() {
 //	 /egg - shows an egg on a page
 //		/incr - increments a page counter, protected by mutex
 //		/counter - shows value of counter, protected by mutex
-func Start(port int) {
+func Start(port int) error {
+	// Find the site's files and parse the templates here rather than in init,
+	// so that commands other than server do not need public/ in the working
+	// directory (#130).
+	if err := enterSiteDir(); err != nil {
+		return err
+	}
 	// Add handlers to default mux
 	for k, v := range handlers {
 		http.HandleFunc(k, v)
@@ -138,7 +144,7 @@ func Start(port int) {
 	http.Handle("/public/css/", http.StripPrefix("/public/css", css))
 	http.Handle("/public/images/", http.StripPrefix("/public/images", images))
 	address := fmt.Sprintf(":%d", port)
-	_ = http.ListenAndServe(address, nil)
+	return http.ListenAndServe(address, nil)
 }
 
 // incrHandler adds one to counter in a lock

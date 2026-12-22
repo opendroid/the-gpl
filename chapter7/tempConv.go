@@ -47,6 +47,16 @@ func (c *celsiusFlag) Set(s string) error {
 	return fmt.Errorf("invalid temperature %q. Should be %.2f°C or °F or °K", s, value)
 }
 
+// Type names the value in a command's help. With it, the flag types also
+// satisfy pflag.Value, the interface cobra reads flags through.
+func (c *celsiusFlag) Type() string { return "temperature" }
+
+// Type names the value in a command's help; see celsiusFlag.Type.
+func (f *fahrenheitFlag) Type() string { return "temperature" }
+
+// Type names the value in a command's help; see celsiusFlag.Type.
+func (k *kelvinFlag) Type() string { return "temperature" }
+
 // CelsiusFlag creates a custom flag
 func CelsiusFlag(name string, value tempConv.Celsius, usage string, set *flag.FlagSet) *tempConv.Celsius {
 	v := celsiusFlag{value}

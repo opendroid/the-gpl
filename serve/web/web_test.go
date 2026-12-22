@@ -1,24 +1,48 @@
 package web
 
 import (
-	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
-// withRealTemplates swaps the package-level templates var to the real template
-// glob (the running server uses public/templates/*.gohtml relative to the repo
-// root; tests run from serve/web/, so reach up two levels). It restores the
-// original — the dummy shim glob — on cleanup. Parsing the real glob here also
-// means a template syntax error or {{define}} collision fails CI instead of
-// panicking the server at startup.
+// withRealTemplates loads the real templates, as Start does (the running server
+// uses public/templates/*.gohtml relative to the repo root; tests run from
+// serve/web/, so reach up two levels). It restores the empty set on cleanup.
+// Parsing the real glob here also means a template syntax error or {{define}}
+// collision fails CI instead of stopping the server at startup.
 func withRealTemplates(t *testing.T) {
 	t.Helper()
 	orig := templates
-	templates = template.Must(template.ParseGlob("../../public/templates/*.gohtml"))
+	if err := loadTemplates("../../" + templatesGlob); err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() { templates = orig })
+}
+
+// Test_loadTemplates checks that a glob with no files is an error that leaves
+// the current templates in place, and that pages render once the real ones load.
+func Test_loadTemplates(t *testing.T) {
+	orig := templates
+	t.Cleanup(func() { templates = orig })
+
+	err := loadTemplates(t.TempDir() + "/*.gohtml")
+	if err == nil || !strings.Contains(err.Error(), "parse templates") {
+		t.Fatalf("loadTemplates with no files: err = %v, want a parse error", err)
+	}
+	if templates != orig {
+		t.Fatal("a failed loadTemplates replaced the templates")
+	}
+	if body := serve(t, aboutHandler, "/about").Body.String(); body != "" {
+		t.Errorf("before loading: /about wrote %d bytes, want none", len(body))
+	}
+	if err := loadTemplates("../../" + templatesGlob); err != nil {
+		t.Fatal(err)
+	}
+	if body := serve(t, aboutHandler, "/about").Body.String(); !strings.Contains(body, "<html") {
+		t.Errorf("after loading: /about is not a page: %.80q", body)
+	}
 }
 
 // serve runs a handler against a GET request for path and returns the recorder.

@@ -45,20 +45,24 @@ func Comma(s string) string {
 	return Comma(s[:n-commaCharSpacing]) + "," + s[n-commaCharSpacing:]
 }
 
-// CommaWithBuf inserts ',' style fashion
+// CommaWithBuf inserts commas as Comma does, without recursion, using a
+// bytes.Buffer. The digits may follow a + or - sign.
 func CommaWithBuf(s string) string {
-	sz := len(s)
-	if sz <= commaCharSpacing {
-		return s
-	}
 	var b bytes.Buffer // A Buffer needs no initialization.
-	start := sz % commaCharSpacing
-	b.WriteString(s[:start])
-	b.WriteByte(',')
-	for i := start; i < sz; i += commaCharSpacing {
-		if i != start {
-			b.WriteByte(',')
-		}
+	if s != "" && (s[0] == '-' || s[0] == '+') {
+		b.WriteByte(s[0])
+		s = s[1:]
+	}
+	sz := len(s)
+	// The first group holds 1 to 3 digits; when the count is a multiple of 3 it
+	// is a full group, so no comma comes before it (#131).
+	first := sz % commaCharSpacing
+	if first == 0 && sz > 0 {
+		first = commaCharSpacing
+	}
+	b.WriteString(s[:first])
+	for i := first; i < sz; i += commaCharSpacing {
+		b.WriteByte(',')
 		b.WriteString(s[i : i+commaCharSpacing])
 	}
 	return b.String()

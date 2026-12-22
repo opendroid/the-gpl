@@ -27,7 +27,7 @@ chapter3/          Basic types — Mandelbrot fractal, 3-D surfaces (sinc/egg/va
 chapter4/          Composite types — arrays, slices, maps, structs, JSON/XML, GitHub API client
 chapter5/          Functions — HTML traversal, web crawler, topological sort, variadic, closures
 chapter6/          Methods — IntSet bit-vector type, pointer vs value receivers
-chapter7/          Interfaces — temperature converter, http.Handler counter, sort.Interface, CLI
+chapter7/          Interfaces — io.Writer counters, temperature flags as flag.Value, CLI
 chapter8/          Goroutines & channels — clock/reverb/chat TCP services, concurrent du, web search
 chapter9/          Concurrency & shared variables — sync.Mutex/RWMutex banks, sync.Once, Memo cache
 aitutor/           `tutor` CLI command for the Claude-powered Go tutor
@@ -58,7 +58,8 @@ gofmt -l ./...          # list files needing formatting
 # golangci-lint built against an older Go fails the same way.
 GOTOOLCHAIN=local go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest run ./...
 
-the-gpl server --port=8080   # start web server
+the-gpl server --port=8080   # start web server, from the repo root
+GPL_PATH=$HOME/src/the-gpl the-gpl server --port=8080   # or from anywhere
 ```
 
 ## Key Commands (CLI via cobra)
@@ -80,7 +81,7 @@ the-gpl server --port=8080   # start web server
 ## Architecture
 
 - **Single binary**: `main.go` wires cobra commands from all chapters + the web server.
-- **Web server** (`serve/web/`): `Start()` in `web.go` registers all `http.HandleFunc` entries defined in `handlers` map; templates are in `webtpl.go`; page-data types in `pagedata.go`; home/demos static data in `demodata.go`.
+- **Web server** (`serve/web/`): `Start()` in `web.go` parses the page templates from `public/templates/` in the working directory, or from `$GPL_PATH` when it is set (`serve/web/sitedir.go` changes into that directory, so every relative path the server reads resolves there), then registers all `http.HandleFunc` entries defined in `handlers` map. If it finds no templates it exits with code 1 and prints how to run it from a clone or with `GPL_PATH`; templates are in `webtpl.go`. Nothing reads `public/` before `Start`, so the CLI's other commands run from any directory; `Test_commandsRunOutsideRepo` in `main_test.go` runs them from an empty one, and fails if a package `init` comes to need the repo's files again (#130); page-data types in `pagedata.go`; home/demos static data in `demodata.go`.
 - **Sitemap and feed** (`serve/web/sitemap.go`, `feed.go`): `/sitemap.xml` and `/feed.xml` are built from Go data, not static files. `sitemapPaths` lists the pages search engines should index; `feedItems` is the site's update log for RSS, newest first. When a page ships, add it to `sitemapPaths` and add a `feedItems` entry. Tests fail if either names a path with no handler, or if `feedItems` is out of order. Date a new item with `feedTime`, at about the UTC time you commit it and later than every item already served: the feed's `Last-Modified` is the newest date, and a reader who already has that date gets 304 and never sees an item dated earlier. A time lets two items share a day without a date in the future. If an item's date is still in the future, `Last-Modified` and `lastBuildDate` fall back to the response time, as RFC 9110 requires. Leave the `feedDate` items as they are: a new date changes an item's guid, and readers would see it twice. `robots.txt` names the sitemap. The request inspector (`/post`, `/index`) sends `X-Robots-Tag: noindex` rather than a robots `Disallow`, which would stop crawlers from seeing the noindex. the-gpl.com is verified in Search Console, and in Bing Webmaster Tools through `/BingSiteAuth.xml` (`public/BingSiteAuth.xml`, served unchanged; removing it ends the verification).
 - **Modern Go page** (`/modern`, `modern/`, `serve/web/modernpage.go`): what changed in Go since the book's Go 1.5, filed under the book's chapters. `modern/changes.go` holds the prose (`Change`, in book section order). The code shown is the source of real `Example`/`Test`/`Fuzz`/`Benchmark` functions in `modern/chNN_test.go`: `modern.go` embeds those files and extracts each declaration named in `Change.Decls`, and an example's `// Output:` becomes the output shown. So `go test` (CI, and the Dockerfile before every build) checks every example on the page. To add a change: write the example in the chapter's test file, add a `Change` naming it, and link `Notes` to an explicit `{#id}` anchor in that release's notes. `modern/modern_test.go` fails on an unused or unknown declaration, an example with no output, a chapter or section out of order, or a malformed field. Prose is our own words; never paste the book's text.
 - **Drills** (`drills/`): idiom drills, each a short program with a question and an answer. `drills/data.go` holds the prose. `drills/testdata/<id>/main.go` is the program and `output.txt` its output under the latest Go, which is the toolchain running the tests. A drill whose point is older behavior lists those go lines in `Older`, with an `output-go1.N.txt` for each. The harness (`drills/drills_test.go`, part of `go test ./...`) runs every drill in a temporary module whose `go.mod` names the version, with `GOTOOLCHAIN=local` and `GOWORK=off`, and fails if the output differs from the file. `go test ./drills -update` rewrites the outputs; read them before committing. `drills.Load` returns the embedded programs and outputs, so a page shows exactly what was checked. A Go upgrade needs no data change: the harness reruns every drill and flags any whose output changed. The files sit under `testdata` so build, vet and lint skip code that is only right under an old go line. Chapter pages show each chapter's drills, with the checked outputs and the answer behind a "Show the answer" reveal.
@@ -216,6 +217,7 @@ on the Cloud Run runtime service account.
 |---|---|
 | `GOOGLE_APPLICATION_CREDENTIALS` | Dialogflow bot, Speech-to-Text |
 | `ANTHROPIC_API_KEY` | AI tutor — local dev, and the fallback if Secret Manager is unavailable |
+| `GPL_PATH` | `the-gpl server` started outside the repo root: the root of a clone, the directory that holds `public/`. Unset on Cloud Run, which starts the server in the image root |
 | `GOOGLE_CLOUD_PROJECT` | AI tutor — when set, the key is read from Secret Manager and the answer cache uses Firestore. Set automatically on Cloud Run |
 
 ## Coding Conventions
