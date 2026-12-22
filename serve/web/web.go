@@ -69,7 +69,7 @@ var handlers = map[string]func(http.ResponseWriter, *http.Request){
 	"/lisimage.gif":      lissajous.Figure,
 	"/mandelimage.png":   chapter3.MBGraphHandler,
 	"/mandelbwimage.png": chapter3.MBGraphBWHandler,
-	"/search":            search.Query,
+	"/search":            limitSearches(newSearchLimiter(), search.Query),
 	"/who":               gitInfoHandler,
 	"/index":             indexHandler, // template pages
 	"/about":             aboutHandler,

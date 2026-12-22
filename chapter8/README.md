@@ -97,34 +97,33 @@ walkDir goroutines → sizes chan → DU's select loop (+ ticker)
 ## Web Search (`search/`)
 
 ```go
-// HTTP handler — GET /search?q=golang&timeout=3s
+// HTTP handler — GET /search?q=goroutine&timeout=3s
 search.Query(w, r)
 ```
 
-Runs a web search with a per-request timeout, carried by a `context`. The site serves it at
-`/search`, but it returns 500 for now: Google shut down the search API that `google.Search`
-calls (#143). Its tests run against a local server, so they still pass.
+Searches Wikipedia with a per-request deadline, carried by a `context` derived from the
+request, so the call to Wikipedia stops when the timeout passes or the client hangs up. With no
+`q` it shows a search form. It runs on the site at [the-gpl.com/search](https://the-gpl.com/search):
+set the timeout to `1ms` to see the deadline cut a search off. A search that runs out of time
+gets 504, any other failure 502, and the site limits how often each client can search.
 
-### `search/google/`
+### `search/wikipedia/`
 
 ```go
 ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 defer cancel()
-results, err := google.Search(ctx, "Go programming")
+results, err := wikipedia.Search(ctx, "goroutine")
 ```
 
-`Result` struct: `Title`, `URL` fields. `Results` is a `[]Result`.
+`Search` calls the MediaWiki action API (`list=search`) on English Wikipedia, which needs no key,
+and returns up to 10 `Result`s, each with a `Title` and the article's `URL`. `httpDo` runs the
+request in a goroutine and `select`s on its result and on `ctx.Done()`.
 
-### `search/userip/`
-
-```go
-ip, err := userip.FromRequest(r)
-ctx := userip.NewContext(context.Background(), ip)
-ip2, ok := userip.FromContext(ctx)
-```
-
-Stores and retrieves client IP in a `context.Context` — a common production pattern
-for threading request metadata through a call stack.
+This follows the Go blog's [Go Concurrency Patterns: Context](https://go.dev/blog/context),
+whose example called Google's AJAX search API. Google has shut that API down, so this calls
+Wikipedia instead. The blog also passed the user's IP address to Google in a `context` value;
+Wikipedia has no use for it, so this doesn't. For a request-scoped `context` value that is used,
+see `withClient` in `serve/web/ratelimit.go`.
 
 ## Running Tests
 
@@ -138,7 +137,7 @@ go test -v ./chapter8/search/...
 - Goroutine lifecycle and `go` statement
 - Unbuffered channels for synchronisation
 - Buffered channels as semaphores (`make(chan struct{}, N)`)
-- `select` to wait on several channels: sizes or the ticker in `DU`, a reply or the deadline in `google.Search`
+- `select` to wait on several channels: sizes or the ticker in `DU`, a reply or the deadline in `wikipedia.Search`
 - `context.Context` for cancellation and timeout propagation
 - `net.Listener` / `net.Conn` for TCP servers
 - `sync.WaitGroup` for goroutine fan-out

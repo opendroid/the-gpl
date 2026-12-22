@@ -3,7 +3,9 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -25,9 +27,9 @@ func (f *fakeAsker) Ask(_ context.Context, _, _ string) (string, error) {
 	return f.answer, f.err
 }
 
-// testLimiter returns a modelLimiter with the package limits and a clock the
+// testLimiter returns a callLimiter with the package limits and a clock the
 // test controls through the returned pointer.
-func testLimiter() (*modelLimiter, *time.Time) {
+func testLimiter() (*callLimiter, *time.Time) {
 	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
 	m := newModelLimiter()
 	m.now = func() time.Time { return now }
@@ -198,4 +200,56 @@ func Test_secondsUntilUTCMidnight(t *testing.T) {
 			assert.Equal(t, tt.want, secondsUntilUTCMidnight(tt.now))
 		})
 	}
+}
+
+// Test_limitSearches: the bare form is never limited; a client gets
+// searchClientBurst searches, then 429 with Retry-After; another client is
+// unaffected; and after searchClientEvery the first client may search again.
+func Test_limitSearches(t *testing.T) {
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	lim := newSearchLimiter()
+	lim.now = func() time.Time { return now }
+	served := 0
+	h := limitSearches(lim, func(http.ResponseWriter, *http.Request) { served++ })
+	get := func(target, client string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		req.Header.Set("X-Forwarded-For", client)
+		rec := httptest.NewRecorder()
+		h(rec, req)
+		return rec
+	}
+
+	for range 50 {
+		assert.Equal(t, http.StatusOK, get("/search", "198.51.100.1").Code)
+		assert.Equal(t, http.StatusOK, get("/search?q=%20", "198.51.100.1").Code)
+	}
+	for i := range searchClientBurst {
+		assert.Equal(t, http.StatusOK, get("/search?q=go", "198.51.100.1").Code, "search %d", i+1)
+	}
+	rec := get("/search?q=go", "198.51.100.1")
+	assert.Equal(t, http.StatusTooManyRequests, rec.Code)
+	assert.Equal(t, "6", rec.Header().Get("Retry-After"))
+	assert.Equal(t, http.StatusOK, get("/search?q=go", "198.51.100.2").Code, "another client")
+
+	now = now.Add(searchClientEvery)
+	assert.Equal(t, http.StatusOK, get("/search?q=go", "198.51.100.1").Code, "after waiting")
+	assert.Equal(t, 100+searchClientBurst+2, served)
+}
+
+// Test_limitSearches_global: across clients, one instance serves
+// searchGlobalBurst searches at once, then refuses.
+func Test_limitSearches_global(t *testing.T) {
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	lim := newSearchLimiter()
+	lim.now = func() time.Time { return now }
+	h := limitSearches(lim, func(http.ResponseWriter, *http.Request) {})
+	codes := map[int]int{}
+	for i := range searchGlobalBurst + 5 {
+		req := httptest.NewRequest(http.MethodGet, "/search?q=go", nil)
+		req.Header.Set("X-Forwarded-For", fmt.Sprintf("203.0.113.%d", i)) // a client of its own
+		rec := httptest.NewRecorder()
+		h(rec, req)
+		codes[rec.Code]++
+	}
+	assert.Equal(t, map[int]int{http.StatusOK: searchGlobalBurst, http.StatusTooManyRequests: 5}, codes)
 }

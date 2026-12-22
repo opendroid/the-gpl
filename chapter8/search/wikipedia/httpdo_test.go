@@ -1,4 +1,4 @@
-package google
+package wikipedia
 
 import (
 	"context"

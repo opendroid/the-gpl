@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -43,6 +45,22 @@ const (
 	// maxTrackedClients bounds the map that holds them.
 	clientIdleTTL     = 10 * time.Minute
 	maxTrackedClients = 10000
+)
+
+// Search limits, for /search requests that carry a query (the bare form is
+// free). Searches cost nothing, but each one is a request to Wikipedia, so these
+// keep the site from being used to flood it. Like the tutor's per-minute limits,
+// they live in each instance's memory.
+const (
+	// searchClientEvery and searchClientBurst bound searches per client: a
+	// burst of 10, then one every 6 seconds (10 a minute sustained).
+	searchClientEvery = 6 * time.Second
+	searchClientBurst = 10
+
+	// searchGlobalEvery and searchGlobalBurst bound searches across all
+	// clients of one instance: a burst of 20, then one a second.
+	searchGlobalEvery = time.Second
+	searchGlobalBurst = 20
 )
 
 // Errors returned by limitedAsker when it refuses a model call.
@@ -97,29 +115,46 @@ type clientLimiter struct {
 	seen time.Time
 }
 
-// modelLimiter decides whether a model call may proceed, enforcing both a
-// per-client and a global token bucket. Safe for concurrent use.
-type modelLimiter struct {
-	mu        sync.Mutex
-	global    *rate.Limiter
-	clients   map[string]*clientLimiter
-	lastSweep time.Time
-	now       func() time.Time // replaced in tests
+// callLimiter decides whether a call to an upstream service (the model, or
+// Wikipedia's search) may proceed, enforcing both a per-client and a global
+// token bucket. Safe for concurrent use.
+type callLimiter struct {
+	mu          sync.Mutex
+	global      *rate.Limiter
+	clientEvery time.Duration
+	clientBurst int
+	clients     map[string]*clientLimiter
+	lastSweep   time.Time
+	now         func() time.Time // replaced in tests
 }
 
-// newModelLimiter returns a modelLimiter using the package limits.
-func newModelLimiter() *modelLimiter {
-	return &modelLimiter{
-		global:  rate.NewLimiter(rate.Every(globalEvery), globalBurst),
-		clients: make(map[string]*clientLimiter),
-		now:     time.Now,
+// newCallLimiter returns a callLimiter that allows each client a burst of
+// clientBurst calls, then one every clientEvery, and all clients together a
+// burst of globalBurst, then one every globalEvery.
+func newCallLimiter(clientEvery time.Duration, clientBurst int, globalEvery time.Duration, globalBurst int) *callLimiter {
+	return &callLimiter{
+		global:      rate.NewLimiter(rate.Every(globalEvery), globalBurst),
+		clientEvery: clientEvery,
+		clientBurst: clientBurst,
+		clients:     make(map[string]*clientLimiter),
+		now:         time.Now,
 	}
 }
 
-// allow reports whether client may make one model call now. A call counts
+// newModelLimiter returns a callLimiter with the tutor's limits.
+func newModelLimiter() *callLimiter {
+	return newCallLimiter(clientEvery, clientBurst, globalEvery, globalBurst)
+}
+
+// newSearchLimiter returns a callLimiter with the search limits.
+func newSearchLimiter() *callLimiter {
+	return newCallLimiter(searchClientEvery, searchClientBurst, searchGlobalEvery, searchGlobalBurst)
+}
+
+// allow reports whether client may make one call now. A call counts
 // against both limits only when both allow it, so a global refusal does not
 // use up the client's allowance.
-func (m *modelLimiter) allow(client string) bool {
+func (m *callLimiter) allow(client string) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -127,7 +162,7 @@ func (m *modelLimiter) allow(client string) bool {
 	m.sweep(now)
 	c, ok := m.clients[client]
 	if !ok {
-		c = &clientLimiter{lim: rate.NewLimiter(rate.Every(clientEvery), clientBurst)}
+		c = &clientLimiter{lim: rate.NewLimiter(rate.Every(m.clientEvery), m.clientBurst)}
 		m.clients[client] = c
 	}
 	c.seen = now
@@ -151,7 +186,7 @@ func (m *modelLimiter) allow(client string) bool {
 // clients at once), it is reset: per-client fairness is lost for a while, but
 // memory stays bounded and the global limit still caps spend.
 // The caller must hold m.mu.
-func (m *modelLimiter) sweep(now time.Time) {
+func (m *callLimiter) sweep(now time.Time) {
 	if len(m.clients) < maxTrackedClients && now.Sub(m.lastSweep) < time.Minute {
 		return
 	}
@@ -166,12 +201,12 @@ func (m *modelLimiter) sweep(now time.Time) {
 	}
 }
 
-// limitedAsker is a clients.Asker that applies modelLimiter and the daily
+// limitedAsker is a clients.Asker that applies callLimiter and the daily
 // budget before forwarding to inner. It sits between CachingAsker and the
 // model, so cache hits never reach it and are never limited.
 type limitedAsker struct {
 	inner  clients.Asker
-	lim    *modelLimiter
+	lim    *callLimiter
 	budget clients.DailyBudget
 }
 
@@ -191,4 +226,19 @@ func (a *limitedAsker) Ask(ctx context.Context, question, chapterContext string)
 		return "", errDailyCap
 	}
 	return a.inner.Ask(ctx, question, chapterContext)
+}
+
+// limitSearches applies lim to next, the /search handler. Only a request with
+// a query counts: showing the bare form makes no call to Wikipedia. A refused
+// search gets 429 with Retry-After.
+func limitSearches(lim *callLimiter, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if strings.TrimSpace(r.FormValue("q")) != "" && !lim.allow(clientIP(r)) {
+			slog.Warn("search: rate-limited")
+			w.Header().Set("Retry-After", strconv.Itoa(int(searchClientEvery/time.Second)))
+			http.Error(w, "Too many searches. Try again in a few seconds.", http.StatusTooManyRequests)
+			return
+		}
+		next(w, r)
+	}
 }
