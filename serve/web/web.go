@@ -112,6 +112,7 @@ func init() {
 	// SEO and AI crawler related
 	handlers[llmsTxt] = fileHandler("public/llms.txt", maxAgeSiteFiles)
 	handlers[robotsTxt] = fileHandler("public/robots.txt", maxAgeSiteFiles)
+	handlers[bingSiteAuth] = fileHandler("public/BingSiteAuth.xml", maxAgeSiteFiles)
 	handlers[sitemapXML] = sitemapHandler
 	handlers[feedXML] = feedHandler
 	handlers[favicon] = fileHandler("public/images/icons/favicon-16x16.png", maxAgeIcons)
