@@ -2,27 +2,24 @@ package chapter5
 
 import (
 	"fmt"
-	"github.com/opendroid/the-gpl/chapter1/channels"
-	"golang.org/x/net/html"
 	"strings"
 	"testing"
+
+	"github.com/opendroid/the-gpl/chapter1/channels"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/net/html"
 )
 
-// TestE51FindLinks tests Exercise 5.1 recursive version
+// TestE51FindLinks tests Exercise 5.1 recursive version: links in page order,
+// resolved, de-duplicated and without javascript: links.
 //
-//	go test -run TestE51FindLinks -v
+//	go test -run TestE51FindLinks -v ./chapter5
 func TestE51FindLinks(t *testing.T) {
-	t.Run("Links in www.google.com", func(t *testing.T) {
-		aRefs, err := fetchLinkAndApply("https://www.google.com", E51FindLinks)
-		if err != nil {
-			t.Errorf("Error E51FindLinks: %v", err)
-			t.Fail()
-		}
-		t.Logf("Size: %d", len(aRefs))
-		for i, link := range aRefs {
-			t.Logf("%d, %s", i+1, link)
-		}
-	})
+	srv := newPageServer(t)
+	aRefs, err := fetchLinkAndApply(srv.URL+pagePath, E51FindLinks)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"https://example.com/b", srv.URL + "/docs"}, aRefs)
 }
 
 // TestExpand tests Expand

@@ -2,54 +2,78 @@ package channels
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-var testSites = [...]string{"https://google.com", "https://youtube.com", "https://facebook.com",
-	"https://qq.com", "https://amazon.com", "https://usense.io",
+// newServer answers every path with body, except /missing, which gets 404.
+// The fetch tests use it so they need no network.
+func newServer(t *testing.T, body string) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/missing" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = fmt.Fprint(w, body)
+	}))
+	t.Cleanup(srv.Close)
+	return srv
 }
 
-const JwFf = "https://brazil-partner-onboarding-dev.uc.r.appspot.com/ping"
-
-// TestFetch tests the fetch function
+// TestFetch tests FetchTimeInfo, run as goroutines that report on one channel.
 //
-//	cd ./chapter1/channels
-//	go test -run TestFetch -v
+//	go test -run TestFetch -v ./chapter1/channels
 func TestFetch(t *testing.T) {
-	sitesChan := make(chan string) // Make 1 channel only
-	for _, site := range testSites {
-		go FetchTimeInfo(site, sitesChan)
+	const body = "hello, fetch"
+	srv := newServer(t, body)
+
+	tests := []struct {
+		name string
+		urls []string
+	}{
+		{"distinct URLs", []string{srv.URL + "/a", srv.URL + "/b", srv.URL + "/c"}},
+		{"same URL twice", []string{srv.URL + "/a", srv.URL + "/a"}},
 	}
-	// Expect 5 responses in channel
-	for range testSites {
-		t.Logf("%s", <-sitesChan)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ch := make(chan string, len(tt.urls))
+			for _, u := range tt.urls {
+				go FetchTimeInfo(u, ch)
+			}
+			// Each report reads "<seconds>s,  <bytes> bytes  <url>", in whatever
+			// order the fetches finish.
+			sep := fmt.Sprintf("%7d bytes  ", len(body))
+			var got []string
+			for range tt.urls {
+				msg := <-ch
+				_, u, ok := strings.Cut(msg, sep)
+				require.True(t, ok, "report %q lacks %q", msg, sep)
+				got = append(got, u)
+			}
+			assert.ElementsMatch(t, tt.urls, got)
+		})
 	}
+
+	t.Run("unreachable", func(t *testing.T) {
+		// Close a server at once to get an address with nothing listening.
+		closed := httptest.NewServer(http.NotFoundHandler())
+		closed.Close()
+		ch := make(chan string, 1)
+		go FetchTimeInfo(closed.URL, ch)
+		assert.True(t, strings.HasPrefix(<-ch, "err: "))
+	})
 }
 
-// TestFetch tests the fetch function
+// TestGithubReposOfUser fetches GitHub repos of a user from api.github.com.
 //
-//	cd ./chapter1/channels
-//	go test -run TestFetch_jw -v
-func TestFetch_jw(t *testing.T) {
-	sitesChan := make(chan string) // Make 1 channel only
-	var testJW [2]string
-	for i := range len(testJW) {
-		testJW[i] = JwFf
-	}
-
-	for _, site := range testJW {
-		go FetchTimeInfo(site, sitesChan)
-	}
-	// Expect 5 responses in channel
-	for i := range testJW {
-		t.Logf("%d: %s", i+1, <-sitesChan)
-	}
-}
-
-// TestGithubReposOfUser fetches GitHub repos of a user
-//
-//	cd ./channels
-//	go test -run TestGithubReposOfUser -v
+//	go test -run TestGithubReposOfUser -v ./chapter1/channels
 func TestGithubReposOfUser(t *testing.T) {
 	apiOutput := make(chan GithubUserInfo)
 	go GithubReposOfUser("opendroid", apiOutput)
@@ -59,16 +83,20 @@ func TestGithubReposOfUser(t *testing.T) {
 	t.Logf("UserInfo:\n%s\n", uInfo)
 }
 
-// TestFetchSite fetches GitHub repos of a user
+// TestFetchSite tests FetchSite: the body on 200, an error otherwise.
 //
-//	cd ./channels
-//	go test -run TestFetchSite -v
+//	go test -run TestFetchSite -v ./chapter1/channels
 func TestFetchSite(t *testing.T) {
-	site := "https://www.github.com"
-	data, err := FetchSite(site)
-	if err != nil {
-		t.Errorf("FetchSite %s: %v", site, err)
-		t.Fail()
-	}
-	t.Logf("%s", data)
+	const body = "<html><body>hello</body></html>"
+	srv := newServer(t, body)
+
+	t.Run("200", func(t *testing.T) {
+		got, err := FetchSite(srv.URL + "/page")
+		require.NoError(t, err)
+		assert.Equal(t, body, got)
+	})
+	t.Run("404", func(t *testing.T) {
+		_, err := FetchSite(srv.URL + "/missing")
+		assert.EqualError(t, err, "invalid status: 404 Not Found")
+	})
 }
