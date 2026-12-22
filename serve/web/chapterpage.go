@@ -63,6 +63,15 @@ var chapterPages = []chapterPage{
 				},
 			},
 			{
+				Name:      "HTML pretty-printer",
+				What:      "`E57PrettyPrint` prints a page's HTML one tag, comment or line of text per line, indented by depth, with `<br/>` for elements that take no children. A test parses the output and prints it again to check it gives the same text.",
+				Source:    "chapter5/ch5.go",
+				Exercises: []string{"5.7"},
+				Commands: []string{
+					"the-gpl parse --type=pretty --site=https://the-gpl.com/",
+				},
+			},
+			{
 				Name:      "Variable expansion",
 				What:      "`Expand` replaces each `$name` in a string with what a function you pass returns for `name`.",
 				Source:    "chapter5/ch5.go",
