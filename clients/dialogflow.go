@@ -16,7 +16,7 @@ import (
 // DialogflowBot defines methods available for a Dialogflow bot client.
 // Generate the mock interface for this.
 //
-//go:generate mockgen -destination=../mocks/clients/mock_dialogflow.go -package=mocks -source=dialogflow.go DialogflowBot
+//go:generate go tool mockgen -destination=../mocks/clients/mock_dialogflow.go -package=mocks -source=dialogflow.go DialogflowBot
 type DialogflowBot interface {
 	Converse(s *DialogflowSession, q string) ([]string, error)
 }

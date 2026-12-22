@@ -40,7 +40,7 @@ const truncatedNote = "\n\n*(This answer was cut off at the length limit. A narr
 // AnthropicClient defines methods available to talk to the Anthropic API.
 // Generate the mock interface for this.
 //
-//go:generate mockgen -destination=../mocks/clients/mock_anthropic.go -package=mocks -source=anthropic.go AnthropicClient
+//go:generate go tool mockgen -destination=../mocks/clients/mock_anthropic.go -package=mocks -source=anthropic.go AnthropicClient
 type AnthropicClient interface {
 	// Ask returns Claude's answer. When the answer is cut off at the output
 	// limit it returns the partial answer and an error wrapping ErrTruncated.
