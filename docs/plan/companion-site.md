@@ -46,6 +46,7 @@ same scope. Change it through a PR when a decision changes.
 | 15 | Daily cap of 500 model calls (UTC day), counted in Firestore (`tutor_budget`) | Per-minute limits alone allowed ~28,800 calls/day (≈$164/day worst case on Haiku 4.5). Cloud Run runs up to 20 instances, so an in-memory count would multiply | Traffic needs more; see 16 |
 | 16 | Tutor runs Haiku 5.5 at effort low, 4,096 max output tokens (#98) | Test on 10 cached questions (#96): about 5× cheaper per call than Haiku 4.5 ($0.71 vs $3.53 per 1,000 calls) at similar speed; effort medium cut off 4 of 10 answers. Not 10× because Haiku 5.5 counts the same prompt as 43% more tokens and wrote 1.6× longer answers | Answers get cut off, or a cheaper model ships |
 | 17 | Per-client key = right-most `X-Forwarded-For` entry | Verified live: the domain mapping appends one real address and keeps what the client sent in front | A load balancer is added |
+| 18 | Stay on the latest Go and module versions, and update often: weekly grouped Dependabot PRs for Go modules, GitHub Actions and the Docker base images (#112), on top of Dependabot security updates | The user's rule (2026-12-21). Small weekly updates are cheaper to review than rare large ones, and `go test` before every deploy catches breakage | Weekly PRs take too much of the 3 h/week |
 
 ## Deployment facts (checked 2026-12-21)
 
@@ -83,9 +84,9 @@ would now cover about 1,300 calls a day.
 | A | Haiku 5.5 test on cached questions | 1 h | Done (#96; 10 questions in the cache) |
 | A | Switch the tutor to Haiku 5.5 | 1 h | Done (#98) |
 | A | Search Console, generated sitemap, RSS | 1 h | Done (#100) |
-| A | `/modern` page: book vs. now, by chapter and Go release | 6 h | Done (#104), live 2026-12-21 |
-| — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | Due about 2027-01-11. On 2026-12-21 the user chose to build the drill harness in parallel; the rest of phase B still waits |
-| B | Drill harness in CI (each drill runs with its own `go.mod`, shown output must match) | 4 h | #105 (started before the checkpoint) |
+| A | `/modern` page: book vs. now, by chapter and Go release | 6 h | Done (#104), live 2026-12-21; book section numbers checked against the book 2026-12-22 |
+| — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | Due about 2027-01-11; the rest of phase B waits on it. The r/golang post went up 2026-12-22 and Reddit's site-wide filter held it at once; the moderators were asked to approve it. If it is not visible by about 2026-12-26, post in another channel so the checkpoint still measures something |
+| B | Drill harness in CI (each drill runs with its own `go.mod`, shown output must match) | 4 h | Done (#106), built before the checkpoint by choice on 2026-12-21; the two sample drills were reviewed 2026-12-22 |
 | B | Chapter page template; chapters 5, 8, 9 | 6 h | |
 | B | 30 drills (write + review) | 9 h | |
 | B | Time-layout tool | 3 h | |
