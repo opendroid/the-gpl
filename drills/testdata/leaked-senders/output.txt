@@ -1,0 +1,2 @@
+goroutines after buffered: 1
+goroutines after unbuffered: 3
