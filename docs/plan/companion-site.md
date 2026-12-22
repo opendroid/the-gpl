@@ -94,7 +94,7 @@ would now cover about 1,300 calls a day.
 | B | Key ideas on every chapter page | 3 h | Done (#134): 7 points per chapter, 63 in all; the user approved the format on chapter 8 first |
 | B | 30 drills (write + review) | 9 h | Done (#123): 10 each for chapters 5, 8 and 9; two compare with an older go line (`go 1.20`, `go 1.21`) |
 | B | Time-layout tool | 3 h | |
-| B | Home page revamp; Playground links | 2 h | |
+| B | Home page revamp; Playground links | 2 h | Home page done (#152): numbers counted from the data, a Start here row, recent updates from the feed. Playground: on 2026-12-22 the user chose to run drills in place, through our server, instead of links (#151); held until the Go team agrees on golang-dev |
 | C | Drill-finished log line; launch posts | 2 h | |
 
 ## Risks

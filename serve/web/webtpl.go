@@ -107,8 +107,13 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("homeHandler.")
-	data := HomePageData{Active: Home.String(), Stats: homeStats, Demos: demoCards}
-	if err := templates.ExecuteTemplate(w, HomePage, &data); err != nil {
+	data, err := homePage()
+	if err != nil {
+		slog.Error("homeHandler", "err", err)
+		http.Error(w, "This page is unavailable.", http.StatusInternalServerError)
+		return
+	}
+	if err := templates.ExecuteTemplate(w, HomePage, data); err != nil {
 		slog.Error("homeHandler", "err", err)
 	}
 }

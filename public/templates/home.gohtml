@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>The GPL — Working code for The Go Programming Language</title>
+    <title>The GPL — The Go Programming Language, updated for modern Go</title>
+    <meta name="description" content="A companion to The Go Programming Language by Donovan and Kernighan: what changed in Go since the book, chapter pages with key ideas and drills whose output is checked by running them, and the book's programs as code you can run.">
     {{template "head"}}
     <link rel="stylesheet" href="/public/css/redesign/home.css">
 </head>
@@ -11,12 +12,12 @@
 <main role="main">
     <div class="fade-up">
         <section class="container home-hero">
-            <div class="kicker">// companion site &middot; Go by example</div>
-            <h1 class="hero-title">Working code for <span class="accent-ink">The Go Programming Language</span>.</h1>
-            <p class="lede home-hero-lede">Nine chapters from Donovan &amp; Kernighan, rebuilt as runnable programs &mdash; from goroutines and channels to server-rendered graphics. Read the chapter, then run the demo.</p>
+            <div class="kicker">// a companion to the book</div>
+            <h1 class="hero-title">The Go Programming Language, <span class="accent-ink">updated for modern Go</span>.</h1>
+            <p class="lede home-hero-lede">The book teaches Go 1.5. This site goes through what has changed since, chapter by chapter, with drills whose output is checked by running them, and the book's programs rebuilt as code you can run.</p>
             <div class="home-hero-actions">
-                <a class="btn btn-dark" href="/chapters">Browse chapters</a>
-                <a class="btn btn-light" href="/demos">See the demos</a>
+                <a class="btn btn-dark" href="/modern">What changed since the book</a>
+                <a class="btn btn-light" href="/chapters">Browse chapters</a>
             </div>
         </section>
 
@@ -31,10 +32,45 @@
             </div>
         </section>
 
+        <section class="container home-start-section">
+            <h2>Start here</h2>
+            <div class="home-start">
+                <a class="home-start-card card" href="/modern">
+                    <div class="home-start-head"><h3>Modern Go</h3><span class="badge badge-route">/modern</span></div>
+                    <p>What changed in Go since the book's Go 1.5, filed under the book's chapters. Every example on the page is a test that runs before each deploy.</p>
+                </a>
+                <a class="home-start-card card" href="/chapters">
+                    <div class="home-start-head"><h3>Chapters</h3><span class="badge badge-route">/chapters</span></div>
+                    <p>A page for each of the first nine chapters: its key ideas, drills to test yourself on, the repo's programs with commands to run them, and questions for the tutor.</p>
+                </a>
+                <a class="home-start-card card" href="/ask-page">
+                    <div class="home-start-head"><h3>Tutor</h3><span class="badge badge-tag">AI</span></div>
+                    <p>Ask a question about Go or a chapter. Answers come from Claude, an AI model, so check them against the book and the Go docs.</p>
+                </a>
+            </div>
+        </section>
+
+        {{with .Updates}}
+        <section class="container home-updates-section">
+            <div class="home-section-head">
+                <h2>Recent updates</h2>
+                <a class="home-viewall" href="/feed.xml" type="application/rss+xml">RSS feed &rarr;</a>
+            </div>
+            <ul class="home-updates">
+                {{range .}}
+                <li>
+                    <time datetime="{{.Published.Format "2006-01-02"}}">{{.Published.Format "Jan 2, 2006"}}</time>
+                    <a href="{{.Path}}">{{.Title}}</a>
+                </li>
+                {{end}}
+            </ul>
+        </section>
+        {{end}}
+
         <section class="container home-demos-section">
-            <div class="home-demos-head">
+            <div class="home-section-head">
                 <h2>Interactive demos</h2>
-                <a class="home-demos-viewall" href="/demos">view all &rarr;</a>
+                <a class="home-viewall" href="/demos">view all &rarr;</a>
             </div>
             <div class="demo-grid demo-grid-home">
                 {{range .Demos}}

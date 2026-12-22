@@ -121,9 +121,10 @@ type DemoCard struct {
 
 // HomePageData is the template data for the landing page at "/".
 type HomePageData struct {
-	Active string
-	Stats  []Stat
-	Demos  []DemoCard
+	Active  string
+	Stats   []Stat
+	Updates []FeedItem // the newest site updates, newest first
+	Demos   []DemoCard
 }
 
 // DemosPageData is the template data for the /demos gallery.
