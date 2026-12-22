@@ -2,6 +2,8 @@
 
 Examples from Chapter 3 of *The Go Programming Language*, covering integers, floats,
 complex numbers, strings, and constants — made visual through fractal and surface renderers.
+The chapter's page on the site, [the-gpl.com/chapters/3](https://the-gpl.com/chapters/3),
+has a summary, key ideas and what changed in Go since the book.
 
 ## What's Here
 
@@ -22,8 +24,8 @@ chapter3.MBGraphHandler(w, r)   // colour PNG at /mandelimage.png
 chapter3.MBGraphBWHandler(w, r) // B&W PNG at /mandelbwimage.png
 ```
 
-- `SetColor(z complex128, i, maxIter int) color.RGBA` — maps iteration depth to an RGB colour.
-- `MandelbrotImage` type: `MBColor` or `MBBW` enum selects the rendering mode.
+- `MandelbrotImage` selects the rendering mode: `MBBlackAndWhite` (greyscale, Exercise 3.5) or
+  `MBColor` (colour with super-sampling, Exercise 3.6). The colour mapping is the unexported `mbColor`.
 
 View live: [the-gpl.com/mandel](https://the-gpl.com/mandel) · [the-gpl.com/mandelbw](https://the-gpl.com/mandelbw)
 
@@ -47,7 +49,7 @@ chapter3.PlotOn3DSurface(os.Stdout, func(x, y float64) float64 {
 | `Sinc(x, y float64) float64` | sin(r)/r ripple | `/sinc` |
 | `Egg(x, y float64) float64` | egg-carton bumps | `/egg` |
 | `Valley(x, y float64) float64` | valley / saddle | `/valley` |
-| `Squares(x, y float64) float64` | square-wave grid | `/sq` |
+| `Squares(x, y float64) float64` | (sin(x/π) + cos(y/π))², a grid of bumps | `/sq` |
 
 SVG handlers (used by the web server):
 `EggHandlerSVG`, `SincSVG`, `ValleyHandlerSVG`, `SquaresHandlerSVG` — each takes an `io.Writer`.
@@ -63,17 +65,18 @@ tstrings.CommaWithBuf("9876543")      // "9,876,543"  (bytes.Buffer version)
 tstrings.IntsToString([]int{1, 2, 3}) // "[1, 2, 3]"
 ```
 
-Also defines two interfaces:
+Also defines the `DayOfWeek` and `MonthOfYear` types, with constants made by `iota`, and two
+interfaces for them:
 
 ```go
 type DayOfWeekName interface {
-    DayName(d time.Weekday) string
-    Weekend(d time.Weekday) bool
-    Weekday(d time.Weekday) bool
+    DayName() string
+    Weekend() bool
+    Weekday() bool
 }
 
 type MonthOfYearName interface {
-    MonthName(m time.Month) string
+    MonthName() string
 }
 ```
 
@@ -87,7 +90,7 @@ go test -v ./chapter3/tstrings/...
 ## Viewing Locally
 
 ```bash
-the-gpl server --port=8080
+the-gpl server --port=8080   # from the repo root, or set GPL_PATH to it
 # Then open:
 # http://localhost:8080/mandel
 # http://localhost:8080/sinc
@@ -97,7 +100,7 @@ the-gpl server --port=8080
 
 - `complex128` arithmetic for fractal iteration
 - `image`, `image/color`, `image/png` standard library
-- `math` functions (`Sin`, `Cos`, `Sqrt`, `Abs`, `IsInf`)
+- `math` functions (`Sin`, `Cos`, `Pow`, `Hypot`, `IsInf`)
 - SVG generation via `fmt.Fprintf` to `io.Writer`
 - Named constants and `iota`
 - `bytes.Buffer` vs string concatenation for performance

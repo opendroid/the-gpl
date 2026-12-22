@@ -1,17 +1,17 @@
 # Audio Stream
-This exercise is about streaming. The private method `sendStreamToGCP` sends an audio stream
-of bytes, read from a test audio `.wav` file in `public/` directory. The `readStreamFromGCP`
-it then receives the speech-to-text stream and prints it. To run this please
+This exercise is about streaming. The private function `sendStreamToGCP` sends an audio stream
+of bytes, read from a test `.wav` file in the `samples/` directory. `recvStreamFromGCP`
+then receives the speech-to-text results and prints them. To run this please
 ensure that you have set `GOOGLE_APPLICATION_CREDENTIALS` with appropriate permissions 
 for your GCP Project.
 
 The go routines run in parallel:
 1. sendStreamToGCP: audio file => Reader() stream => StreamingRecognizeClient Send()
-2. readStreamFromGCP:  StreamingRecognizeClient Recv() => stream Writer() => os.Stdout
+2. recvStreamFromGCP:  StreamingRecognizeClient Recv() => stream Writer() => os.Stdout
 
-The API limits  are specified in [Quotas & limits](https://cloud.google.com/speech-to-text/quotas).
-There is no limit on this streaming version. Below is the transcription of `I Have a Dream, Martin Luther King Jr.`
-speech by this API. The [speech audio](samples/MLKDream.wav) is 16 minutes long (at 22K bit rate).
+The API's limits are in [Quotas & limits](https://cloud.google.com/speech-to-text/quotas).
+At the end of this page is this API's transcription of *I Have a Dream* by Martin Luther King Jr.
+The [speech audio](samples/MLKDream.wav) is 16.5 minutes of 16-bit mono audio at 22,050 Hz.
 
 ## Mac Audio
 On a Mac:
@@ -21,7 +21,7 @@ On a Mac:
 ### Audio Samples on Mac
 
 As example epilogue of [A Pale Blue Dot](https://www.planetary.org/explore/space-topics/earth/pale-blue-dot.html) recorded 
-in `public/paleBlueDot.wav`:
+in [`samples/paleBlueDot.wav`](samples/paleBlueDot.wav):
 
 ```text
 There is perhaps no better demonstration of the folly of human 
@@ -31,7 +31,7 @@ the pale blue dot, the only home we've ever known.
 ```
 
 The [Google ML](https://cloud.google.com/sdk/gcloud/reference/ml/speech/recognize) command line shows the reference output:
-`gcloud ml speech recognize ../../public/paleBlueDot.wav --language-code=en_US`
+`gcloud ml speech recognize samples/paleBlueDot.wav --language-code=en_US`, run from `chapter1/livecaption`
 
 Output:
 ```json
@@ -57,26 +57,26 @@ UDP port. Some examples are:
 ```shell script
 # List livecaption devices, Mac
 ffmpeg -f avfoundation -list_devices true -i ""
-# Record 20 seconds of livecaption from the built in microphone and save it in playBlueDot.mp3
-ffmpeg -f avfoundation -i ":1" -t 20 ../../public/playBlueDot.wav
+# Record 20 seconds from the built-in microphone and save it in samples/myRecording.wav
+ffmpeg -f avfoundation -i ":1" -t 20 samples/myRecording.wav
 # Stream s16le to a UDP port 9999, and send that livecaption to GCP
 ffmpeg -f avfoundation -i ":1" -acodec pcm_s16le -ar 48000 -f s16le udp://localhost:9999
-ffmpeg -formats | grep PCM  # see pcl formats
+ffmpeg -formats | grep PCM  # see the PCM formats
 nc -u -l localhost 9999 # Starts a UDP server, and listen to the port
-nc -u localhost 9999 # stats a client
+nc -u localhost 9999 # starts a client
 
 # Meta data
-mdls chapter1/audio/playBlueDot.wav
+mdls samples/paleBlueDot.wav
 # Test playback
-afplay chapter1/audio/playBlueDot.wav
+afplay samples/paleBlueDot.wav
 ffmpeg -i inputFilename.m4a OutputFilename.wav
 ```
 
 The same command can be used to recording Video files:
 ```shell script
 # Record from video device 0 and livecaption device 0:
-ffmpeg -r 30 -f avfoundation -i "0:1" ../../public/paleBlueDot.mp4
-ffmpeg -f avfoundation -framerate 30 -video_size 640x480 -i "0:1" ../../public/paleBlueDot.mp4
+ffmpeg -r 30 -f avfoundation -i "0:1" myRecording.mp4
+ffmpeg -f avfoundation -framerate 30 -video_size 640x480 -i "0:1" myRecording.mp4
 ```
 
 Formats flag in the command are:
@@ -104,7 +104,7 @@ You may find following links handy if you like to check more audio related stuff
  - [Endless streaming tutorials](https://cloud.google.com/speech-to-text/docs/endless-streaming-tutorial)
  - [I Have a Dream, Martin Luther King Jr.](https://archive.org/details/MLKDream)
 
- ## MLK Speech Transcribed
+## MLK Speech Transcribed
  Words transcribed: 529 v/s actual words in speech 881.
  ```text
   I say to you today my friend

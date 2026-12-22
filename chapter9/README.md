@@ -1,6 +1,8 @@
 # Chapter 9 — Concurrency with Shared Variables
 
 Chapter 9 of *The Go Programming Language* covers safe access to shared state across goroutines using `sync` primitives.
+The chapter's page on the site, [the-gpl.com/chapters/9](https://the-gpl.com/chapters/9),
+has a summary, key ideas, drills and what changed in Go since the book.
 
 ## Key Concepts
 

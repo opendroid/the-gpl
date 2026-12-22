@@ -2,6 +2,8 @@
 
 Examples from Chapter 8 of *The Go Programming Language*, covering the communicating
 sequential processes (CSP) model: goroutines, channels, `select`, and cancellation.
+The chapter's page on the site, [the-gpl.com/chapters/8](https://the-gpl.com/chapters/8),
+has a summary, key ideas, drills and what changed in Go since the book.
 
 ## CLI Commands
 
@@ -10,7 +12,7 @@ sequential processes (CSP) model: goroutines, channels, `select`, and cancellati
 the-gpl service --sp=clock:9999     # TCP clock — broadcasts current time every second
 the-gpl service --sp=reverb:9998    # TCP reverb — echoes back in SHOUT then fade
 the-gpl service --sp=chat:9997      # TCP broadcast chat room
-the-gpl service --sp=ftp:9996       # Minimal FTP server
+the-gpl service --sp=ftp:9996       # A toy command server (not real FTP)
 
 # Clients (connect to a server)
 the-gpl client --cp=clock:9999
@@ -34,7 +36,7 @@ go chapter8.ClockServer(9999)  // sends "15:04:05\n" every second
 chapter8.Client("localhost:9999", os.Stdin, os.Stdout) // prints received lines
 ```
 
-Demonstrates: `net.Listen`, `net.Accept`, `goroutine per connection`, `time.Tick`.
+Demonstrates: `net.Listen`, `Accept`, a goroutine per connection, and `time.Sleep` between writes.
 
 ### Reverb Server / Client
 
@@ -43,8 +45,8 @@ go chapter8.ReverbServer(9998)
 chapter8.Client("localhost:9998", os.Stdin, os.Stdout)
 ```
 
-Echoes each line back three times: SHOUTED, normal, then quiet — each in a separate
-goroutine so multiple echoes overlap concurrently. When the client's input ends,
+Echoes each line back three times, with a pause between them: in upper case, capitalised, then
+in lower case. Each echo runs in its own goroutine, so echoes of lines sent quickly overlap. When the client's input ends,
 `Client` closes only its sending side (Exercise 8.3), and the server waits for the
 echoes still running before it closes the connection (Exercise 8.4).
 
@@ -74,32 +76,34 @@ Demonstrates: fan-in/fan-out channel patterns, `select`.
 go chapter8.FTPServer(9996)
 ```
 
-Minimal FTP implementation for local connections. Demonstrates `bufio.Scanner`
-for line-oriented protocol parsing.
+Not a real FTP server: it reads one command per line with
+`bufio.Scanner` and answers `ls` (or `dir`), `pwd`, `help` and `bye` (or `close`).
 
 ## Concurrent Disk Usage (`DU`)
 
 ```go
-size := chapter8.DU("/home/user", true)
-fmt.Printf("Total: %d bytes\n", size)
+size := chapter8.DU("/home/user", true) // prints the total, and with true a running total every second
 ```
 
-Walks a directory tree using up to `chapter8.MaxGoRoutines` parallel goroutines.
-A pipeline of channels connects the directory walker to the size accumulator,
-with a counting semaphore to bound concurrency.
+Walks a directory tree with a goroutine for each directory. A counting semaphore lets at most
+`chapter8.MaxGoRoutines` (512) of them read a directory at the same time, so the program stays
+under the open-file limit. The walkers send file sizes down one channel; `DU` adds them up in a
+`select` loop that also prints the running total when a ticker fires.
 
 ```
-walkDir → fileSizes chan → accumulator
+walkDir goroutines → sizes chan → DU's select loop (+ ticker)
 ```
 
 ## Web Search (`search/`)
 
 ```go
-// HTTP handler — GET /search?q=golang&Timeout=3s
+// HTTP handler — GET /search?q=golang&timeout=3s
 search.Query(w, r)
 ```
 
-Performs a parallel web search with a per-request timeout using `context`.
+Runs a web search with a per-request timeout, carried by a `context`. The site serves it at
+`/search`, but it returns 500 for now: Google shut down the search API that `google.Search`
+calls (#143). Its tests run against a local server, so they still pass.
 
 ### `search/google/`
 
@@ -109,7 +113,7 @@ defer cancel()
 results, err := google.Search(ctx, "Go programming")
 ```
 
-`Result` struct: `Title`, `URL` fields. `Results` is a sortable slice.
+`Result` struct: `Title`, `URL` fields. `Results` is a `[]Result`.
 
 ### `search/userip/`
 
@@ -134,11 +138,11 @@ go test -v ./chapter8/search/...
 - Goroutine lifecycle and `go` statement
 - Unbuffered channels for synchronisation
 - Buffered channels as semaphores (`make(chan struct{}, N)`)
-- `select` with `default` for non-blocking sends/receives
+- `select` to wait on several channels: sizes or the ticker in `DU`, a reply or the deadline in `google.Search`
 - `context.Context` for cancellation and timeout propagation
 - `net.Listener` / `net.Conn` for TCP servers
 - `sync.WaitGroup` for goroutine fan-out
 - Pipeline pattern: producer → channel → consumer
-- Fan-out pattern: one channel, multiple readers
-- Fan-in pattern: multiple goroutines writing to one channel
-- `MaxGoRoutines` constant as a concurrency knob
+- Fan-out: the chat broadcaster copies each message to every client's channel
+- Fan-in: many goroutines writing to one channel (the `DU` walkers, the chat clients)
+- `MaxGoRoutines` constant as a concurrency knob (half of `MaxOpenFiles`, 1024)

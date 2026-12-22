@@ -2,6 +2,8 @@
 
 Miscellaneous introductory examples from Chapter 1 of *The Go Programming Language*,
 extended with Google Cloud integrations (Dialogflow, Speech-to-Text).
+The chapter's page on the site, [the-gpl.com/chapters/1](https://the-gpl.com/chapters/1),
+has a summary, key ideas and what changed in Go since the book.
 
 ## Sub-packages
 
@@ -12,7 +14,7 @@ extended with Google Cloud integrations (Dialogflow, Speech-to-Text).
 | `mas/` | `the-gpl mas` | Maps, arrays, and string utilities |
 | `bot/` | `the-gpl bot` | Dialogflow conversational agent |
 | `livecaption/` | `the-gpl stt` | Google Speech-to-Text from a live RTP stream |
-| `dup/` | — | Duplicate-line counter (stdin) |
+| `dup/` | — | A stub: `DuplicateLines` returns `true`; the book's `dup` programs aren't written yet |
 | `structs/` | — | Pointer vs value receiver demonstration |
 
 ## Key Concepts
@@ -32,8 +34,10 @@ fmt.Println(<-ch)
 ### Lissajous GIF (`lissajous/`)
 
 ```go
-lissajous.Lissajous(os.Stdout, lissajous.Config{Cycles: 5, Size: 256, Frames: 64, Delay: 8})
+lissajous.Lissajous(os.Stdout, lissajous.Config{Cycles: 5, Resolution: 0.001, Size: 100, NFrames: 64, DelayMS: 8})
 ```
+
+`Resolution` is the angle step, so it must be above 0. `Size` is half the width: 100 gives a 200×200 image.
 
 - `Figure(w http.ResponseWriter, r *http.Request)` — HTTP handler; powers `https://the-gpl.com/lis`.
 - `Default(w io.Writer)` — writes a GIF with default parameters.
@@ -42,7 +46,7 @@ lissajous.Lissajous(os.Stdout, lissajous.Config{Cycles: 5, Size: 256, Frames: 64
 
 ```go
 mas.IterateOverArray()
-n1, _ := mas.CompareNumbers(42, 99)
+equal, diff := mas.CompareNumbers(42, 99) // false, 57
 mas.AddToSlices()
 ```
 
@@ -85,11 +89,12 @@ the-gpl stt --port=9999
 ## Running the Examples
 
 ```bash
-# Fetch two URLs concurrently and print times
-the-gpl fetch --site=https://golang.org
+# Fetch two pages at the same time and print each one's time and size
+the-gpl fetch --site=https://go.dev,https://pkg.go.dev
+# With no --site, it fetches a built-in list; --body prints each page instead
 
 # Generate a Lissajous GIF
-the-gpl lissajous --cycles=5 --size=512 --frames=64 --file=~/Downloads/lis.gif
+the-gpl lissajous --cycles=5 --size=256 --frames=64 --file="$HOME/Downloads/lis.gif"
 
 # Maps/arrays/strings demo
 the-gpl mas --fn=array

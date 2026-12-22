@@ -1,7 +1,10 @@
 # Chapter 7 — Interfaces
 
-Examples from Chapter 7 of *The Go Programming Language*, covering interface types,
-the `io.Writer` interface, `sort.Interface`, `http.Handler`, and type assertions.
+Examples from Chapter 7 of *The Go Programming Language*: types that satisfy `io.Writer`,
+and temperature types that satisfy `flag.Value`. The chapter's page on the site,
+[the-gpl.com/chapters/7](https://the-gpl.com/chapters/7), has a summary, key ideas and what
+changed in Go since the book, including `sort.Interface`, `http.Handler` and type switches,
+which this package doesn't use.
 
 ## CLI Commands
 
@@ -34,7 +37,7 @@ fmt.Println(l) // 3
 | `WordCounter` | whitespace-delimited words | `int` |
 | `LineCounter` | newline-terminated lines | `int` |
 
-### `CountWriter` — Wrapping an Existing Writer
+### `CountingWriter` — Wrapping an Existing Writer
 
 ```go
 var buf bytes.Buffer
@@ -43,8 +46,8 @@ fmt.Fprintf(cw, "hello")
 fmt.Println(*n) // 5
 ```
 
-`CountingWriter(w io.Writer) (io.Writer, *int64)` wraps any writer and returns a live
-byte count via a pointer — the counter updates as writes happen.
+`CountingWriter(w io.Writer) (io.Writer, *int64)` (Exercise 7.2) wraps any writer in a
+`CountWriter` and returns a pointer to its byte count, which goes up as writes happen.
 
 ### `BroadcastWriters` — Fan-out to Multiple Writers
 
@@ -100,12 +103,10 @@ go test -v -run TestByteCounter ./chapter7/...
 
 ## Go Features Demonstrated
 
-- Interface definition and implicit satisfaction
+- Implicit satisfaction: no type here says which interface it satisfies
 - `io.Writer` — the ubiquitous single-method interface
-- `flag.Value` — custom flag types via interface
-- Type embedding vs composition
-- `sort.Interface` (`Len`, `Less`, `Swap`)
-- `http.Handler` and `http.HandlerFunc`
-- Type assertions (`x.(T)`) and type switches
+- `flag.Value` — custom flag types: each embeds its `tempConv` type, so it gets `String` as a
+  promoted method and adds only `Set`
+- Composition: `CountWriter` and `BroadcastWriters` hold the writers they wrap in fields
 - Named types on primitive kinds (`type ByteCounter int`)
 - Methods with pointer receivers satisfying interfaces
