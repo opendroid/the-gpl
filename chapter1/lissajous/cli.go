@@ -9,7 +9,7 @@ import (
 )
 
 // NewLissajousCmd creates the lissajous command
-// eg: the-gpl lissajous --cycles=2 --size=1025 --frames=10 --file=~/Downloads.gif
+// eg: the-gpl lissajous --cycles=2 --size=256 --frames=10 --file="$HOME/Downloads/lis.gif"
 func NewLissajousCmd() *cobra.Command {
 	var cycles, size, frames int
 	var outFileName string
