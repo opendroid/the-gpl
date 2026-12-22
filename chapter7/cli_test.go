@@ -20,7 +20,7 @@ func Test_temperatureFlags(t *testing.T) {
 	require.NoError(t, fs.Parse([]string{"-c=212F", "-f=100°C", "-k=0c"}))
 	assert.Equal(t, "100.00°C", c.String())
 	assert.Equal(t, "212.00°F", f.String())
-	assert.Equal(t, "273.15°K", k.String())
+	assert.Equal(t, "273.15K", k.String())
 
 	err := fs.Parse([]string{"-c=37"})
 	require.Error(t, err)
@@ -35,9 +35,9 @@ func Test_degreesCmd(t *testing.T) {
 		want string
 	}{
 		{[]string{"--c=212F"}, "Celsius = 100.00°C\n"},
-		{[]string{"--c=212F", "--k=0C"}, "Celsius = 100.00°C\nKelvin = 273.15°K\n"},
+		{[]string{"--c=212F", "--k=0C"}, "Celsius = 100.00°C\nKelvin = 273.15K\n"},
 		{[]string{"--f=-40C"}, "Fahrenheit = -40.00°F\n"},
-		{[]string{"-k", "-273.15C"}, "Kelvin = 0.00°K\n"},
+		{[]string{"-k", "-273.15C"}, "Kelvin = 0.00K\n"},
 	} {
 		var out bytes.Buffer
 		cmd := NewDegreesCmd()

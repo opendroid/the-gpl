@@ -24,7 +24,7 @@ func NewMasCmd() *cobra.Command {
 				IterateOverArray()
 			case "comp":
 				compResult, diff := CompareNumbers(n1, n2)
-				fmt.Printf("mas:CompareNumbers: ints: %d == %d, => %t, differance: %d\n", n1, n2, compResult, diff)
+				fmt.Printf("mas:CompareNumbers: ints: %d == %d, => %t, difference: %d\n", n1, n2, compResult, diff)
 			case "slice":
 				AddToSlices()
 			}

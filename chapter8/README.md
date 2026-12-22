@@ -22,7 +22,7 @@ the-gpl client --cp=chat:9997       # run in two or more terminals to chat
 
 # Disk usage
 the-gpl du --dir=$HOME              # concurrent recursive disk usage
-the-gpl du --dir=. --v              # prints each directory size
+the-gpl du --dir=. --v              # also prints a running total every second
 ```
 
 ## Services

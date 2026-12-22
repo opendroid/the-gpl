@@ -45,7 +45,7 @@ func Test_commandsRunOutsideRepo(t *testing.T) {
 		want string
 	}{
 		{[]string{"bits", "--n=255"}, "There are 8 one bits in 0X00000000000000FF"},
-		{[]string{"temp", "--c=100"}, "100.00°C is 212.00°F = 373.15°K"},
+		{[]string{"temp", "--c=100"}, "100.00°C is 212.00°F = 373.15K"},
 		{[]string{"degrees", "--c=212F"}, "Celsius = 100.00°C"},
 		{[]string{"count", "--text=Hello, 世界"}, "Bytes=13, Words=2, lines=1"},
 		{[]string{"lissajous", "--frames=2", "--file=lis.gif"}, ""},

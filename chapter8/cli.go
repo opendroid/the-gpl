@@ -101,8 +101,8 @@ func NewDuCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&dir, "dir", ".", "du -dir:\".\"")
-	cmd.Flags().BoolVar(&verbose, "v", false, "du -v:false")
+	cmd.Flags().StringVar(&dir, "dir", ".", "directory to measure, such as --dir=$HOME")
+	cmd.Flags().BoolVar(&verbose, "v", false, "print a running total every second")
 
 	return cmd
 }

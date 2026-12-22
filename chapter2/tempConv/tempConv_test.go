@@ -57,3 +57,11 @@ func Test_absoluteZero(t *testing.T) {
 	assert.InDelta(t, float64(AbsoluteZeroC), float64(AbsoluteZeroK.ToC()), 1e-9)
 	assert.InDelta(t, float64(AbsoluteZeroF), float64(AbsoluteZeroK.ToF()), 1e-9)
 }
+
+// Test_ToK checks conversions to Kelvin and how a Kelvin prints: with a plain
+// K, since the Kelvin scale takes no degree sign (#137).
+func Test_ToK(t *testing.T) {
+	assert.Equal(t, "373.15K", BoilingPointC.ToK().String())
+	assert.Equal(t, "273.15K", FreezingPointF.ToK().String())
+	assert.Equal(t, "0.00K", AbsoluteZeroK.String())
+}

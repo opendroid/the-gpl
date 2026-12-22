@@ -97,7 +97,7 @@ $ env -u GOOGLE_APPLICATION_CREDENTIALS GOOGLE_CLOUD_PROJECT=your-project \
 Use these commands to run utilities:
 1. bits: That counts number of 1 bits in a Hex input 
 2. Array examples using `mas` i.e., maps, arrays and string utilities.
-3. Temperature conversions among `°F, °K and °C`.
+3. Temperature conversions among °F, °C and K.
 4. Measure disk usage in a directory using command `du`
 5. Saving Lissajous gif to a file.
 
@@ -107,8 +107,8 @@ $ the-gpl mas --fn=array # Tests array
 $ the-gpl mas --fn=comp --n1=123 --n2=345 # Compare n1 and n2
 
 # Temperature utilities
-$ the-gpl temp --c=12 --f=12 --k=12 # Converts 12°C to °C/°F/°K
-$ the-gpl degrees --c=12 --f=12 --k=12 # Converts 12°C to °C/°F/°K
+$ the-gpl temp --c=12 --f=12 --k=12 # Converts each value to the other two scales
+$ the-gpl degrees --c=212F --k=0C # Shows 212°F in Celsius and 0°C in Kelvin
 
 # du: Disk Usage calculates size of all files in a directory recursively, using go-routines
 $ the-gpl du --dir=$HOME/gocode

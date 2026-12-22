@@ -5,7 +5,8 @@ import (
 )
 
 // TestCrawl google.com and saves pages in a dest dir. This is a test for Crawl.
-// The output directory should exist before running this test. Create www.google.com and www.yahoo.com directories
+// It crawls real sites, so it is skipped; TestCrawl_savesPages covers Crawl offline.
+// Crawl creates the host directories itself (#137).
 //
 //	cd chapter5
 //	go test -run TestCrawl -v

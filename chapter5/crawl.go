@@ -40,7 +40,7 @@ func Crawl(site, dir string) (int, error) {
 		}
 	}
 
-	// etch pages on each page
+	// Fetch the pages it links to
 	var nPages int
 	var wg sync.WaitGroup
 	var m sync.Mutex
@@ -52,16 +52,20 @@ func Crawl(site, dir string) (int, error) {
 			tokens <- struct{}{}
 			data, err := channels.FetchSite(link)
 			if err != nil {
-				fmt.Printf("Crawl Crawling %v\n", err)
+				fmt.Printf("Crawl error fetching: %v\n", err)
 				return
 			}
 			fName := getPathFileName(dir, link)
-			err = os.WriteFile(fName, []byte(data), os.ModePerm)
+			if err := os.MkdirAll(filepath.Dir(fName), 0o755); err != nil {
+				fmt.Printf("Crawl error making directory: %v\n", err)
+				return
+			}
+			err = os.WriteFile(fName, []byte(data), 0o644)
 			if err != nil {
 				fmt.Printf("Crawl error writing: %v\n", err)
 				return
 			}
-			fmt.Printf("Crawl: [%d]: %s, Saved in %s\n", i+1, site, fName)
+			fmt.Printf("Crawl: [%d]: %s, saved in %s\n", i+1, link, fName)
 
 			m.Lock()
 			nPages++ // Shared variable

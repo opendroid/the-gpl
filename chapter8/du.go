@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// the-gpl du -dir=$HOME/gocode -v=true
+// the-gpl du --dir=$HOME/gocode --v
 // Prints, size of files in B, KB, MB and GB:
 // 723464 files: 17730797665.0 B, 17730797.7 KB, 17730.8 MB, 17.7 GB
 // It uses, three types of go-routines in a cooperatively to calculate  this:

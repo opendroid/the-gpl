@@ -6,7 +6,7 @@ the `io.Writer` interface, `sort.Interface`, `http.Handler`, and type assertions
 ## CLI Commands
 
 ```bash
-the-gpl degrees --c=-20 --f=-20 --k=-20   # temperature flag interface
+the-gpl degrees --c=212F --k=0C          # temperature flag interface
 the-gpl count --text="hello world go"      # counting writer interfaces
 ```
 
@@ -63,14 +63,20 @@ types from `chapter2/tempConv` can be used directly as command-line flags:
 ```go
 fs := flag.NewFlagSet("demo", flag.ContinueOnError)
 c := chapter7.CelsiusFlag("temp", 20, "temperature in Celsius", fs)
-fs.Parse([]string{"--temp=100"})
-fmt.Println(*c) // 100°C
+fs.Parse([]string{"--temp=212F"})
+fmt.Println(*c) // 100.00°C
 ```
 
 ```bash
-the-gpl degrees --c=100    # prints Celsius, Fahrenheit, Kelvin equivalents
-the-gpl degrees --f=212
-the-gpl degrees --k=373
+the-gpl degrees --c=100F   # Celsius = 37.78°C
+the-gpl degrees --f=100C   # Fahrenheit = 212.00°F
+the-gpl degrees --k=100C   # Kelvin = 373.15K
+```
+
+Each flag reads a number and a unit (`C`, `F` or `K`) and shows it on its own scale. Only the flags you set are printed; a value with no unit is an error.
+
+```bash
+the-gpl degrees --c=-20F --f=-20C --k=-20C
 ```
 
 ## Character / Word / Line Counter
