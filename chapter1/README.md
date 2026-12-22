@@ -34,13 +34,20 @@ fmt.Println(<-ch)
 ### Lissajous GIF (`lissajous/`)
 
 ```go
-lissajous.Lissajous(os.Stdout, lissajous.Config{Cycles: 5, Resolution: 0.001, Size: 100, NFrames: 64, DelayMS: 8})
+config := lissajous.Config{Cycles: 5, Resolution: 0.001, Size: 100, NFrames: 64, DelayMS: 8}
+if err := lissajous.Lissajous(os.Stdout, config); err != nil {
+	log.Fatal(err)
+}
 ```
 
 `Resolution` is the angle step, so it must be above 0. `Size` is half the width: 100 gives a 200×200 image.
+`Lissajous` returns an error if the config would draw nothing (a `Size`, `NFrames` or `Cycles` below 1, or
+`Resolution` not above 0) or if writing the GIF fails.
 
 - `Figure(w http.ResponseWriter, r *http.Request)` — HTTP handler; powers `https://the-gpl.com/lis`.
-- `Default(w io.Writer)` — writes a GIF with default parameters.
+- `Default(w io.Writer) error` — writes a GIF with default parameters.
+
+`the-gpl lissajous` exits with status 1 if it can't write the file, and removes a file it couldn't finish.
 
 ### Maps, Arrays, Strings (`mas/`)
 
