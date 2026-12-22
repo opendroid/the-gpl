@@ -223,3 +223,20 @@ func Test_head_linksFeed(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(data), `<link rel="alternate" type="application/rss+xml" title="the-gpl.com updates" href="`+feedXML+`">`)
 }
+
+// Test_footerFeedLink checks that every indexed page shows a link to the RSS
+// feed that a person can click, not only the <link rel="alternate"> in the
+// head that feed readers use (#140).
+func Test_footerFeedLink(t *testing.T) {
+	withRealTemplates(t)
+	mux := http.NewServeMux()
+	for k, v := range handlers {
+		mux.HandleFunc(k, v)
+	}
+	for _, path := range sitemapPaths {
+		rr := httptest.NewRecorder()
+		mux.ServeHTTP(rr, httptest.NewRequest("GET", path, nil))
+		require.Equal(t, http.StatusOK, rr.Code, path)
+		assert.Contains(t, rr.Body.String(), `<a href="`+feedXML+`" type="application/rss+xml">RSS feed</a>`, path)
+	}
+}
