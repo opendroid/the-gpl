@@ -9,15 +9,33 @@ has a summary, key ideas and what changed in Go since the book.
 
 | Package | CLI command | What it covers |
 |---|---|---|
+| `dup/` | `the-gpl dup` | Lines that occur more than once, and the files they are in |
 | `lissajous/` | `the-gpl lissajous` | Animated GIF generation; web handler |
 | `channels/` | `the-gpl fetch` | Concurrent HTTP fetch using goroutines + channels |
 | `mas/` | `the-gpl mas` | Maps, arrays, and string utilities |
 | `bot/` | `the-gpl bot` | Dialogflow conversational agent |
 | `livecaption/` | `the-gpl stt` | Google Speech-to-Text from a live RTP stream |
-| `dup/` | — | A stub: `DuplicateLines` returns `true`; the book's `dup` programs aren't written yet |
 | `structs/` | — | Pointer vs value receiver demonstration |
 
 ## Key Concepts
+
+### Duplicate lines (`dup/`)
+
+```go
+var c dup.Counter
+if err := c.Add("notes.txt", strings.NewReader("go\nrust\ngo\n")); err != nil {
+	log.Fatal(err)
+}
+for _, d := range c.Duplicates() {
+	fmt.Println(d.Count, d.Text, d.Files) // 2 go [notes.txt]
+}
+```
+
+A map counts each line. `Duplicates` returns the lines seen more than once, the most frequent first, with
+the inputs each one is in (Exercise 1.4). A map has no fixed order, so it sorts them.
+
+`the-gpl dup` reads the files it is given, or standard input when it has none. It reports a file it can't
+read, counts the rest, and exits with status 1.
 
 ### Goroutines and Channels (`channels/`)
 
@@ -100,6 +118,10 @@ the-gpl stt --port=9999
 the-gpl fetch --site=https://go.dev,https://pkg.go.dev
 # With no --site, it fetches a built-in list; --body prints each page instead
 
+# Lines that occur more than once, and the files they are in
+printf 'go\nrust\n' > dup1.txt; printf 'go\nzig\nzig\n' > dup2.txt
+the-gpl dup dup1.txt dup2.txt
+
 # Generate a Lissajous GIF
 the-gpl lissajous --cycles=5 --size=256 --frames=64 --file="$HOME/Downloads/lis.gif"
 
@@ -119,6 +141,8 @@ go test -v ./chapter1/lissajous/...
 
 - Goroutines (`go f()`) and unbuffered/buffered channels
 - `for range` over arrays and slices
+- Maps for counting: `counts[line]++` works on a missing key
+- `bufio.Scanner` to read input line by line
 - Anonymous functions and closures
 - Multiple return values and blank identifier `_`
 - `net/http` client and server basics

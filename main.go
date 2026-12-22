@@ -8,6 +8,7 @@ import (
 	"github.com/opendroid/the-gpl/aitutor"
 	"github.com/opendroid/the-gpl/chapter1/bot"
 	"github.com/opendroid/the-gpl/chapter1/channels"
+	"github.com/opendroid/the-gpl/chapter1/dup"
 	"github.com/opendroid/the-gpl/chapter1/lissajous"
 	"github.com/opendroid/the-gpl/chapter1/livecaption"
 	"github.com/opendroid/the-gpl/chapter1/mas"
@@ -31,6 +32,7 @@ func main() {
 	// Chapter 1
 	rootCmd.AddCommand(bot.NewBotCmd())
 	rootCmd.AddCommand(channels.NewFetchCmd())
+	rootCmd.AddCommand(dup.NewDupCmd())
 	rootCmd.AddCommand(lissajous.NewLissajousCmd())
 	rootCmd.AddCommand(livecaption.NewSTTCmd())
 	rootCmd.AddCommand(mas.NewMasCmd())

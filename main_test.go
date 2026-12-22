@@ -49,6 +49,7 @@ func Test_commandsRunOutsideRepo(t *testing.T) {
 		{[]string{"degrees", "--c=212F"}, "Celsius = 100.00°C"},
 		{[]string{"count", "--text=Hello, 世界"}, "Bytes=13, Words=2, lines=1"},
 		{[]string{"lissajous", "--frames=2", "--file=lis.gif"}, ""},
+		{[]string{"dup"}, ""},
 		{[]string{"__complete", "li"}, "lissajous\tGenerate Lissajous figures"},
 	} {
 		t.Run(tc.args[0], func(t *testing.T) {

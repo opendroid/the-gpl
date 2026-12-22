@@ -68,6 +68,7 @@ GPL_PATH=$HOME/src/the-gpl the-gpl server --port=8080   # or from anywhere
 |---|---|---|
 | `server` | `serve/web` | HTTP server on `--port` |
 | `lissajous` | `chapter1/lissajous` | Generate Lissajous GIF |
+| `dup` | `chapter1/dup` | Print lines that occur more than once, in files or stdin |
 | `bits` | `chapter2/bitsCount` | Count 1-bits in hex input |
 | `temp` / `degrees` | `chapter2/tempConv`, `chapter7` | Temperature unit conversion |
 | `mas` | `chapter1/mas` | Maps, arrays, strings examples |

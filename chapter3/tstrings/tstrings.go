@@ -1,14 +1,11 @@
+// Package tstrings holds chapter 3's examples on strings and constants: Basename,
+// Comma, CommaWithBuf, IntsToString, byte-size constants and iota enums.
 package tstrings
 
 import (
 	"bytes"
 	"fmt"
 )
-
-// Raw stings function
-func init() {
-	fmt.Println("init tstrings")
-}
 
 const (
 	tDirSeparator       = '/'
