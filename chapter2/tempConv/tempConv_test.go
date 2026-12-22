@@ -47,3 +47,13 @@ func ExampleFahrenheit_ToC() {
 	// -273.15°C
 	// 0.00°C
 }
+
+// Test_absoluteZero checks that the three absolute-zero constants name the same
+// temperature, and that Kelvin starts at 0 (#131).
+func Test_absoluteZero(t *testing.T) {
+	assert.Equal(t, Kelvin(0), AbsoluteZeroK)
+	assert.InDelta(t, float64(AbsoluteZeroK), float64(AbsoluteZeroC.ToK()), 1e-9)
+	assert.InDelta(t, float64(AbsoluteZeroK), float64(AbsoluteZeroF.ToK()), 1e-9)
+	assert.InDelta(t, float64(AbsoluteZeroC), float64(AbsoluteZeroK.ToC()), 1e-9)
+	assert.InDelta(t, float64(AbsoluteZeroF), float64(AbsoluteZeroK.ToF()), 1e-9)
+}

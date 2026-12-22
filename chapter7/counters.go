@@ -99,9 +99,9 @@ func NewBroadcastWriters(writers ...io.Writer) *BroadcastWriters {
 	return cw
 }
 
-// CountCharsWordsLines reads from a reader and returns count of
-//
-//	characters words and lines
+// CountCharsWordsLines reads from a reader and returns the number of bytes,
+// words and lines in it. The first count is bytes, not characters: a character
+// outside ASCII takes more than one byte in UTF-8.
 func CountCharsWordsLines(r io.Reader) (int, int, int) {
 	var cw ByteCounter
 	var ww WordCounter

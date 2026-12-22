@@ -122,9 +122,10 @@ var chapterPages = []chapterPage{
 				Demo:      "/mandel",
 			},
 			{
-				Name:   "String helpers",
-				What:   "`Basename` strips the directories and the extension from a path, `Comma` puts commas into a string of digits by recursion, and `IntsToString` formats a slice of ints with a `bytes.Buffer`.",
-				Source: "chapter3/tstrings",
+				Name:      "String helpers",
+				What:      "`Basename` strips the directories and the extension from a path, and `Comma` puts commas into a string of digits by recursion. `CommaWithBuf` does the same in a loop with a `bytes.Buffer` and allows a leading sign. `IntsToString` also uses a `bytes.Buffer`, to format a slice of ints.",
+				Source:    "chapter3/tstrings",
+				Exercises: []string{"3.10"},
 			},
 		},
 	},
@@ -222,7 +223,7 @@ var chapterPages = []chapterPage{
 		Programs: []ChapterProgram{
 			{
 				Name:      "Counting writers",
-				What:      "`ByteCounter`, `WordCounter` and `LineCounter` are `io.Writer`s that count what is written to them. `CountingWriter` wraps another writer and reports how many bytes went through, and `BroadcastWriters` copies each write to several writers, as `io.MultiWriter` does. The command sends one text to all three counters and prints the counts; its `Characters` count is in bytes.",
+				What:      "`ByteCounter`, `WordCounter` and `LineCounter` are `io.Writer`s that count what is written to them. `CountingWriter` wraps another writer and reports how many bytes went through, and `BroadcastWriters` copies each write to several writers, as `io.MultiWriter` does. The command sends one text to all three counters and prints the number of bytes, words and lines. A character outside ASCII takes more than one byte.",
 				Source:    "chapter7/counters.go",
 				Exercises: []string{"7.1", "7.2"},
 				Commands: []string{
@@ -232,9 +233,13 @@ var chapterPages = []chapterPage{
 			},
 			{
 				Name:      "Temperature flags",
-				What:      "`CelsiusFlag`, `FahrenheitFlag` and `KelvinFlag` register `flag.Value` types whose `Set` method reads a number and a unit, such as `212F` or `300K`, and converts it. A value with no unit is refused.",
+				What:      "`CelsiusFlag`, `FahrenheitFlag` and `KelvinFlag` register `flag.Value` types whose `Set` method reads a number and a unit, such as `212F` or `300K`, and converts it. A value with no unit is refused. The `degrees` command registers them on a standard `flag.FlagSet` and hands that to cobra, which reads them through `pflag`.",
 				Source:    "chapter7/tempConv.go",
 				Exercises: []string{"7.6"},
+				Commands: []string{
+					"the-gpl degrees --c=212F --k=0C",
+					"the-gpl degrees --f=-40C",
+				},
 			},
 		},
 	},

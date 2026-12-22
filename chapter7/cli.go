@@ -1,48 +1,53 @@
 package chapter7
 
 import (
+	"flag"
 	"fmt"
 	"strings"
 
-	"github.com/opendroid/the-gpl/chapter2/tempConv"
 	"github.com/spf13/cobra"
 )
 
-// NewDegreesCmd creates the degrees command
-// eg: the-gpl degrees --c=-20 --f=-20 --k=-20
+// NewDegreesCmd creates the degrees command. Each flag reads a temperature with
+// its unit and prints it in the flag's own unit.
+// eg: the-gpl degrees --c=212F --k=0C
 func NewDegreesCmd() *cobra.Command {
-	var c, f, k float64
+	// The flags are the flag.Value types in tempConv.go, registered on a
+	// standard library FlagSet as the book does. Cobra reads them through pflag,
+	// which takes the FlagSet as it is.
+	fs := flag.NewFlagSet("degrees", flag.ContinueOnError)
+	celsius := CelsiusFlag("c", 0, "a temperature to show in Celsius, such as 212F or 300K", fs)
+	fahrenheit := FahrenheitFlag("f", 0, "a temperature to show in Fahrenheit, such as 100C", fs)
+	kelvin := KelvinFlag("k", 0, "a temperature to show in Kelvin, such as 0C", fs)
 
 	cmd := &cobra.Command{
 		Use:   "degrees",
-		Short: "Temperature conversion utilities",
-		Long:  `Convert temperatures between Celsius, Fahrenheit, and Kelvin.`,
-		Run: func(cmd *cobra.Command, args []string) {
-			// Note: The original implementation used custom flags that returned *tempConv.Celsius etc.
-			// Here we simplify by taking float values and converting them.
-			// However, the original code used CelsiusFlag which might have had side effects or specific parsing.
-			// Looking at the original code:
-			// celsius = CelsiusFlag("c", -20, "degrees convert to Celsius", degrees.set)
-			// It seems it was just a helper to register the flag.
-			// But wait, the original code printed *celsius, *fahrenheit, *kelvin.
-			// If the user didn't provide -c, it used the default.
-			// The original implementation printed ALL of them.
-
-			// To match original behavior, we need to convert the float values to their respective types.
-			cVal := tempConv.Celsius(c)
-			fVal := tempConv.Fahrenheit(f)
-			kVal := tempConv.Kelvin(k)
-
-			fmt.Printf("Celsius = %s\n", cVal)
-			fmt.Printf("Fahrenheit = %s\n", fVal)
-			fmt.Printf("Kelvin = %s\n", kVal)
+		Short: "Convert temperatures between Celsius, Fahrenheit and Kelvin",
+		Long: `Reads each temperature with its unit, such as 212F, 100C or 300K, and prints
+it in the unit its flag names: --c for Celsius, --f for Fahrenheit, --k for Kelvin.`,
+		Example: "  the-gpl degrees --c=212F --k=0C",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			out := cmd.OutOrStdout()
+			shown := false
+			if cmd.Flags().Changed("c") {
+				_, _ = fmt.Fprintf(out, "Celsius = %s\n", *celsius)
+				shown = true
+			}
+			if cmd.Flags().Changed("f") {
+				_, _ = fmt.Fprintf(out, "Fahrenheit = %s\n", *fahrenheit)
+				shown = true
+			}
+			if cmd.Flags().Changed("k") {
+				_, _ = fmt.Fprintf(out, "Kelvin = %s\n", *kelvin)
+				shown = true
+			}
+			if !shown {
+				return cmd.Help()
+			}
+			return nil
 		},
 	}
-
-	cmd.Flags().Float64Var(&c, "c", -20, "degrees convert to Celsius")
-	cmd.Flags().Float64Var(&f, "f", -20, "degrees convert to Fahrenheit")
-	cmd.Flags().Float64Var(&k, "k", -20, "degrees convert to Kelvin")
-
+	cmd.Flags().AddGoFlagSet(fs)
 	return cmd
 }
 
@@ -53,15 +58,16 @@ func NewCountCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "count",
-		Short: "Count characters, words, and lines",
-		Long:  `Counts characters, words and lines in an input text string.`,
-		Run: func(cmd *cobra.Command, args []string) {
-			c, w, l := CountCharsWordsLines(strings.NewReader(text))
-			fmt.Printf("Text:%s\nCharacters=%d, Words=%d, lines=%d\n", text, c, w, l)
+		Short: "Count bytes, words and lines",
+		Long: `Counts the bytes, words and lines in a text. A character outside ASCII
+takes more than one byte in UTF-8, so the byte count can exceed the number of characters.`,
+		Run: func(cmd *cobra.Command, _ []string) {
+			b, w, l := CountCharsWordsLines(strings.NewReader(text))
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Text:%s\nBytes=%d, Words=%d, lines=%d\n", text, b, w, l)
 		},
 	}
 
-	cmd.Flags().StringVar(&text, "text", "The quick brown 狐狸\n jumps over the lazy 狗", `count characters, words and lines in -text=""`)
+	cmd.Flags().StringVar(&text, "text", "The quick brown 狐狸\n jumps over the lazy 狗", "the text to count")
 
 	return cmd
 }

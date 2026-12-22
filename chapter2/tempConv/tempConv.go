@@ -27,8 +27,8 @@ const (
 	FreezingPointF Fahrenheit = 32
 	// BoilingPointF water boils in fahrenheit
 	BoilingPointF Fahrenheit = 212
-	// AbsoluteZeroK in Kelvin
-	AbsoluteZeroK Kelvin = -273.15
+	// AbsoluteZeroK in Kelvin, the zero of the scale
+	AbsoluteZeroK Kelvin = 0
 	// FreezingPointK in Kelvin
 	FreezingPointK Kelvin = 273.15
 	// BoilingPointK water boils in Kelvin

@@ -14,12 +14,25 @@ import (
 	"time"
 )
 
-// templates processed
-var templates *template.Template
+// templatesGlob names the page templates, relative to the directory the server
+// runs in. On Cloud Run that is the image root, where the Dockerfile copies public/.
+const templatesGlob = "public/templates/*.gohtml"
 
-// init Parses all the go template files
-func init() {
-	templates = template.Must(template.ParseGlob("public/templates/*.gohtml"))
+// templates holds the parsed page templates. It stays empty until Start calls
+// loadTemplates, so the CLI's other commands, which never render a page, run
+// from any directory (#130). Rendering a page from the empty set fails, and the
+// handler logs the error.
+var templates = template.New("")
+
+// loadTemplates parses the templates matching glob and makes them the ones the
+// handlers render. On error it leaves the current templates in place.
+func loadTemplates(glob string) error {
+	t, err := template.ParseGlob(glob)
+	if err != nil {
+		return fmt.Errorf("parse templates %s: %w", glob, err)
+	}
+	templates = t
+	return nil
 }
 
 // Process the "index" pattern. It also processes data by GET method sent to post page,

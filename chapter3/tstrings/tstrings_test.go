@@ -138,12 +138,20 @@ func TestCommaWithBuf(t *testing.T) {
 		num      string
 		expected string
 	}{
+		{num: "", expected: ""},
 		{num: "1", expected: "1"},
+		{num: "12", expected: "12"},
 		{num: "123", expected: "123"},
 		{num: "1234", expected: "1,234"},
+		{num: "123456", expected: "123,456"},
 		{num: "1234567", expected: "1,234,567"},
+		{num: "123456789", expected: "123,456,789"},
 		{num: "1234567890", expected: "1,234,567,890"},
 		{num: "-1234567890", expected: "-1,234,567,890"},
+		{num: "-123", expected: "-123"},
+		{num: "-123456", expected: "-123,456"},
+		{num: "+1234", expected: "+1,234"},
+		{num: "-", expected: "-"},
 	}
 	for _, n := range testComma {
 		cn := CommaWithBuf(n.num)
