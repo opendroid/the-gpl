@@ -39,7 +39,7 @@ func NewBotCmd() *cobra.Command {
 				if err != nil {
 					logger.Printf("bot: dialogflow init error: %s\n", err)
 				} else {
-					gateway = clients.NewGateway(dfBot, nil)
+					gateway = clients.NewGateway(dfBot, nil, nil)
 				}
 			}
 			scan := bufio.NewScanner(strings.NewReader(sampleConvo))

@@ -4,21 +4,36 @@ package clients
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 )
 
 //go:embed prompt.md
 var systemPrompt string
 
-// Gateway all external API calls made by the-gpl
+// Gateway all external API calls made by the-gpl. A caller sets only the
+// clients it uses; the others may be nil.
 type Gateway struct {
 	Dialogflow DialogflowBot
 	Anthropic  AnthropicClient
+	Wiki       WikiSearcher
 }
 
 // NewGateway returns a new instance of Gateway
-func NewGateway(dialogflow DialogflowBot, anthropic AnthropicClient) *Gateway {
-	return &Gateway{Dialogflow: dialogflow, Anthropic: anthropic}
+func NewGateway(dialogflow DialogflowBot, anthropic AnthropicClient, wiki WikiSearcher) *Gateway {
+	return &Gateway{Dialogflow: dialogflow, Anthropic: anthropic, Wiki: wiki}
+}
+
+// errNoWiki is Search's error when the Gateway has no Wikipedia client.
+var errNoWiki = errors.New("clients: the gateway has no Wikipedia client")
+
+// Search sends query to the Gateway's Wikipedia client and returns the articles
+// it found, best match first.
+func (g *Gateway) Search(ctx context.Context, query string) ([]WikiResult, error) {
+	if g.Wiki == nil {
+		return nil, errNoWiki
+	}
+	return g.Wiki.Search(ctx, query)
 }
 
 // Ask sends a Go tutor question to Claude via the Gateway's Anthropic client.

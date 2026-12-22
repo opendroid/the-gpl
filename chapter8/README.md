@@ -98,7 +98,12 @@ walkDir goroutines → sizes chan → DU's select loop (+ ticker)
 
 ```go
 // HTTP handler — GET /search?q=goroutine&timeout=3s
-search.Query(w, r)
+site := template.Must(template.ParseGlob("public/templates/*.gohtml"))
+if err := search.AddTemplate(site); err != nil {
+	log.Fatal(err)
+}
+gw := clients.NewGateway(nil, nil, clients.NewWikiSearch())
+http.HandleFunc("/search", search.Handler(gw, func() *template.Template { return site }))
 ```
 
 Searches Wikipedia with a per-request deadline, carried by a `context` derived from the
@@ -107,29 +112,39 @@ request, so the call to Wikipedia stops when the timeout passes or the client ha
 set the timeout to `1ms` to see the deadline cut a search off. A search that runs out of time
 gets 504, any other failure 502, and the site limits how often each client can search.
 
-### `search/wikipedia/`
+The handler takes a `Searcher`, a one-method interface that `*clients.Gateway` satisfies, so
+tests pass a fake. The page is `search/results.gohtml`, embedded in the binary with
+`//go:embed` as `resultsTemplate`. `AddTemplate` parses it into the site's templates, because
+it uses their `head`, `navflex` and `footer`.
+
+### The Wikipedia client (`clients/wikisearch.go`)
 
 ```go
+wiki := clients.NewWikiSearch()
 ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 defer cancel()
-results, err := wikipedia.Search(ctx, "goroutine")
+results, err := wiki.Search(ctx, "goroutine")
 ```
 
 `Search` calls the MediaWiki action API (`list=search`) on English Wikipedia, which needs no key,
-and returns up to 10 `Result`s, each with a `Title` and the article's `URL`. `httpDo` runs the
-request in a goroutine and `select`s on its result and on `ctx.Done()`.
+and returns up to 10 `WikiResult`s, each with a `Title` and the article's `URL`. It builds the
+request with `http.NewRequestWithContext`, so the transport stops it, even mid-reply, when `ctx`
+ends. It then returns `ctx`'s error, so the handler can tell a deadline (504) from a failure (502).
 
 This follows the Go blog's [Go Concurrency Patterns: Context](https://go.dev/blog/context),
 whose example called Google's AJAX search API. Google has shut that API down, so this calls
 Wikipedia instead. The blog also passed the user's IP address to Google in a `context` value;
 Wikipedia has no use for it, so this doesn't. For a request-scoped `context` value that is used,
-see `withClient` in `serve/web/ratelimit.go`.
+see `withClient` in `serve/web/ratelimit.go`. The blog's `httpDo` ran the request in a goroutine
+and `select`ed on its reply and on `ctx.Done()`, because in 2014 a request could not carry a
+`context`. Since Go 1.7 it can, and the transport does that work itself.
 
 ## Running Tests
 
 ```bash
 go test ./chapter8/...
 go test -v ./chapter8/search/...
+go test -v -run 'Wiki|Gateway_Search' ./clients/
 ```
 
 ## Go Features Demonstrated
@@ -137,7 +152,7 @@ go test -v ./chapter8/search/...
 - Goroutine lifecycle and `go` statement
 - Unbuffered channels for synchronisation
 - Buffered channels as semaphores (`make(chan struct{}, N)`)
-- `select` to wait on several channels: sizes or the ticker in `DU`, a reply or the deadline in `wikipedia.Search`
+- `select` to wait on several channels: sizes or the ticker in `DU`, arrivals, departures and messages in the chat broadcaster
 - `context.Context` for cancellation and timeout propagation
 - `net.Listener` / `net.Conn` for TCP servers
 - `sync.WaitGroup` for goroutine fan-out

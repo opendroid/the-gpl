@@ -1,0 +1,62 @@
+/* /search: a Wikipedia search with a context deadline (chapter 8). */
+.search-section { padding-top: clamp(40px, 6vw, 72px); padding-bottom: clamp(40px, 6vw, 72px); }
+.search-section code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    background: var(--hairline);
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+.search-lede { margin: 14px 0 28px; }
+
+.search-form {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 14px;
+}
+.search-field { display: grid; gap: 6px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.search-query { flex: 1 1 260px; }
+.search-timeout { flex: 0 0 110px; }
+.search-field input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 44px; /* the height of .btn, so the row lines up */
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-md);
+    padding: 11px 12px;
+    font-size: 16px;
+    font-family: var(--ui);
+    background: var(--panel-alt);
+    color: var(--ink);
+}
+.search-timeout input { font-family: var(--mono); }
+.search-field input:focus { outline: none; border-color: var(--accent); }
+
+.search-message {
+    margin-top: 22px;
+    padding: 12px 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid #b3261e;
+    border-radius: var(--radius-sm);
+}
+.search-status { margin-top: 22px; color: var(--muted); font-size: 15px; }
+.search-results { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: result; display: grid; gap: 8px; }
+.search-results li {
+    counter-increment: result;
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+}
+.search-results li::before { content: counter(result); font-family: var(--mono); font-size: 13px; color: var(--faint); min-width: 1.5em; }
+.search-credit { margin-top: 18px; font-size: 14px; color: var(--muted); }

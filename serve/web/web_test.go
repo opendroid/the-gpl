@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -191,5 +192,39 @@ func Test_demoDetail(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("imageHandler /lis: body missing %q", want)
 		}
+	}
+}
+
+// Test_searchPage checks that /search is a page of the site (#149): it renders
+// with the real head, navigation and footer, highlights Demos, links a
+// stylesheet that exists, and is linked from /demos. A request with no query
+// shows only the form, so the test makes no search.
+func Test_searchPage(t *testing.T) {
+	withRealTemplates(t)
+	rr := httptest.NewRecorder()
+	handlers["/search"](rr, httptest.NewRequest(http.MethodGet, "/search", nil))
+	if rr.Code != http.StatusOK {
+		t.Fatalf("/search: status %d, want 200", rr.Code)
+	}
+	body := rr.Body.String()
+	for _, want := range []string{
+		`<link rel="stylesheet" href="/public/css/redesign/main.css">`,      // head
+		`<a class="nav-pill active" href="/demos">Demos</a>`,                // navflex
+		`<a href="` + feedXML + `" type="application/rss+xml">RSS feed</a>`, // footer
+		`<link rel="stylesheet" href="/public/css/redesign/search.css">`,
+		`<form class="search-form" action="/search" method="get" role="search">`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("/search does not contain %s", want)
+		}
+	}
+	if _, err := os.Stat("../../public/css/redesign/search.css"); err != nil {
+		t.Errorf("search stylesheet: %v", err)
+	}
+
+	rr = httptest.NewRecorder()
+	handlers["/demos"](rr, httptest.NewRequest(http.MethodGet, "/demos", nil))
+	if !strings.Contains(rr.Body.String(), `<a class="demo-card" href="/search">`) {
+		t.Error("/demos has no card for /search")
 	}
 }

@@ -48,7 +48,7 @@ func TestCLI_ExecCmd(t *testing.T) {
 	second := mockBot.EXPECT().Converse(gomock.Any(), "i like to cancel").Return(agentResponses, nil).Times(1)
 	third := mockBot.EXPECT().Converse(gomock.Any(), "taking too long").Return(agentResponses, nil).Times(1)
 	gomock.InOrder(first, second, third)
-	gateway = clients.NewGateway(mockBot, nil)
+	gateway = clients.NewGateway(mockBot, nil, nil)
 
 	cmd := NewBotCmd()
 	cmd.SetArgs([]string{"--chat=false", "--project=unit-test"})
@@ -76,7 +76,7 @@ func TestCLI_ExecCmd_ConverseError(t *testing.T) {
 	defer func() { gateway = oldGateway }() // Restore gateway
 	mockBot := clientsMock.NewMockDialogflowBot(mockCtrl)
 	mockBot.EXPECT().Converse(gomock.Any(), "hello").Return(nil, fmt.Errorf("mock Error.")).Times(1)
-	gateway = clients.NewGateway(mockBot, nil)
+	gateway = clients.NewGateway(mockBot, nil, nil)
 
 	cmd := NewBotCmd()
 	cmd.SetArgs([]string{"--chat=false", "--project=unit-test"})
