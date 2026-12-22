@@ -84,6 +84,7 @@ const (
 	eggSVGImagePath    string    = "/eggSVG.svg"
 	llmsTxt            string    = "/llms.txt"
 	robotsTxt          string    = "/robots.txt"
+	bingSiteAuth       string    = "/BingSiteAuth.xml" // Bing Webmaster Tools site verification
 	sitemapXML         string    = "/sitemap.xml"
 	feedXML            string    = "/feed.xml"
 	favicon16          string    = "/public/images/icons/favicon-16x16.png"
