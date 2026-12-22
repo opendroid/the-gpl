@@ -16,9 +16,10 @@ type FeedItem struct {
 }
 
 // feedItems are site updates, newest first; Test_feedItems checks the order.
-// Add one when a page or feature that readers would care about ships, dated
-// after every item already served: the feed's Last-Modified is the newest
-// date, so an item that shares it never reaches a reader who already got it.
+// Add one when a page or feature that readers would care about ships. Date it
+// with feedTime, at about the time you commit it, and later than every item
+// already served: the feed's Last-Modified is the newest date, so a reader who
+// already has that date gets 304 and never sees an item dated earlier.
 // Each item's guid is its link plus its date, so a page can be announced again later.
 var feedItems = []FeedItem{
 	{
@@ -59,9 +60,32 @@ var feedItems = []FeedItem{
 	},
 }
 
-// feedDate is midnight UTC on the given day. Feed items carry a date, not a time.
+// feedDate is midnight UTC on the given day. Items before #121 carry a date
+// only; keep them as they are, since a new date would change their guid.
 func feedDate(year int, month time.Month, day int) time.Time {
 	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+}
+
+// feedTime is the given UTC time on the given day. With a time, an item can
+// ship on the same day as the one before it without a date in the future.
+func feedTime(year int, month time.Month, day, hour, minute int) time.Time {
+	return time.Date(year, month, day, hour, minute, 0, 0, time.UTC)
+}
+
+// feedClock is the time the feed is served at; tests replace it.
+var feedClock = time.Now
+
+// feedModified is when the feed last changed: the newest item's date, but no
+// later than now. RFC 9110 section 8.8.2.1 forbids a Last-Modified later than
+// the response, and says to send the response time instead.
+func feedModified(items []FeedItem, now time.Time) time.Time {
+	if len(items) == 0 {
+		return time.Time{}
+	}
+	if newest := items[0].Published; newest.Before(now) {
+		return newest
+	}
+	return now
 }
 
 // rssDoc is an RSS 2.0 document, with the Atom self link feed validators ask for.
@@ -101,13 +125,20 @@ type rssGUID struct {
 	Value       string `xml:",chardata"`
 }
 
-// feedGUID identifies an item: its link plus its publication date.
+// feedGUID identifies an item: its link plus its publication date, and its
+// time when it has one, so items dated with feedDate keep their guids.
 func feedGUID(it FeedItem) string {
-	return siteURL + it.Path + "#" + it.Published.UTC().Format("2006-01-02")
+	t := it.Published.UTC()
+	id := t.Format("2006-01-02")
+	if t.Hour() != 0 || t.Minute() != 0 {
+		id = t.Format("2006-01-02T15:04") + "Z"
+	}
+	return siteURL + it.Path + "#" + id
 }
 
 // renderFeed returns the RSS document for items, which must be newest first.
-func renderFeed(items []FeedItem) ([]byte, error) {
+// built is the channel's lastBuildDate; a zero built leaves it out.
+func renderFeed(items []FeedItem, built time.Time) ([]byte, error) {
 	ch := rssChannel{
 		Title:       "the-gpl.com",
 		Link:        siteURL + "/",
@@ -115,8 +146,8 @@ func renderFeed(items []FeedItem) ([]byte, error) {
 		Language:    "en",
 		AtomLink:    atomLink{Href: siteURL + feedXML, Rel: "self", Type: "application/rss+xml"},
 	}
-	if len(items) > 0 {
-		ch.LastBuildDate = items[0].Published.UTC().Format(time.RFC1123Z)
+	if !built.IsZero() {
+		ch.LastBuildDate = built.UTC().Format(time.RFC1123Z)
 	}
 	for _, it := range items {
 		ch.Items = append(ch.Items, rssItem{
@@ -130,18 +161,16 @@ func renderFeed(items []FeedItem) ([]byte, error) {
 	return marshalXML(rssDoc{Version: "2.0", AtomNS: "http://www.w3.org/2005/Atom", Channel: ch})
 }
 
-// feedHandler serves /feed.xml. Last-Modified is the newest item's date, so a
-// reader that sends If-Modified-Since gets 304 until a new item ships.
+// feedHandler serves /feed.xml. Last-Modified is the newest item's date, or
+// the response time while that date is in the future, so a reader that sends
+// If-Modified-Since gets 304 until a new item ships.
 func feedHandler(w http.ResponseWriter, r *http.Request) {
-	body, err := renderFeed(feedItems)
+	modified := feedModified(feedItems, feedClock())
+	body, err := renderFeed(feedItems, modified)
 	if err != nil {
 		slog.Error("feedHandler: render failed", "err", err)
 		http.Error(w, "feed unavailable", http.StatusInternalServerError)
 		return
-	}
-	var modified time.Time
-	if len(feedItems) > 0 {
-		modified = feedItems[0].Published
 	}
 	serveXML(w, r, "application/rss+xml; charset=utf-8", modified, body)
 }
