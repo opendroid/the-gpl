@@ -36,7 +36,9 @@
 /* ---- reset ---- */
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-html { border: 0; }
+/* JetBrains Mono joins <- into an arrow and != into ≠ by default. Code must show
+   the characters a reader types, so ligatures are off for the whole page (#127). */
+html { border: 0; font-variant-ligatures: none; }
 body {
     background: var(--bg);
     color: var(--ink);
