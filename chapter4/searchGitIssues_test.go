@@ -11,9 +11,11 @@ import (
 //	go test -run TestSearchGitIssues -v
 func TestSearchGitIssues(t *testing.T) {
 	t.Parallel()
-	t.Run("SearchGitIssues repo:golang/go is:open json decoder", func(t *testing.T) {
-		// t.Skip("Skipping SearchGitIssues");
-		issues, err := SearchGitIssues([]string{"repo:golang/go", "is:open", " json", "decoder"})
+	// GitHub's search API answers 422 unless the query says is:issue or
+	// is:pull-request. It enforces this on signed-in calls, such as those from a
+	// Claude cloud session, though anonymous calls still passed in 2026-12.
+	t.Run("SearchGitIssues repo:golang/go is:issue is:open json decoder", func(t *testing.T) {
+		issues, err := SearchGitIssues([]string{"repo:golang/go", "is:issue", "is:open", "json", "decoder"})
 		assert.Nil(t, err)
 		assert.NotNil(t, issues)
 		_ = SearchTextTemplate.Execute(os.Stdout, issues)
