@@ -1,0 +1,4 @@
+Once, 1st call: no database
+Once, 2nd call: <nil>
+OnceFunc, 1st call: no database
+OnceFunc, 2nd call: no database
