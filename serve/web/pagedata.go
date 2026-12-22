@@ -204,6 +204,8 @@ type ChapterPageData struct {
 	AskHref     string        // the tutor page with this chapter selected
 	Toolchain   string        // the Go that built and tested this binary, e.g. "go1.27.5"
 	Pages       []ChapterLink // every chapter page, this one included
+	SourceURL   string        // GitHub URL of the chapter's folder
+	HasCommands bool          // some program lists commands to run
 }
 
 // AskPageData is the template data for /ask-page. PromptsJSON is the marshaled

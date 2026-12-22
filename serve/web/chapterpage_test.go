@@ -57,13 +57,22 @@ func Test_chapterHandler(t *testing.T) {
 				}
 			}
 
+			commands := false
 			for _, prog := range p.Programs {
 				assert.Contains(t, body, `href="`+sourceURL(prog.Source)+`"`)
 				for _, c := range prog.Commands {
+					commands = true
 					assert.Contains(t, body, template.HTMLEscapeString(c))
 				}
+				if prog.Demo != "" {
+					assert.Contains(t, body, `href="`+prog.Demo+`">See it running on this site</a>`, prog.Name)
+				}
 			}
+			assert.Equal(t, commands, strings.Contains(body, "go install github.com/opendroid/the-gpl@latest"),
+				"the install note shows only on a page with commands")
 			ch := strconv.Itoa(p.Number)
+			assert.Contains(t, body, `href="`+chapterURL(p.Number)+`"`)
+			assert.Contains(t, body, "<code>go test ./chapter"+ch+"/...</code>")
 			for _, q := range chapterPrompts[ch] {
 				assert.Contains(t, body, `href="`+template.HTMLEscapeString(tutorLink(ch, q.Q))+`"`)
 			}
@@ -86,7 +95,7 @@ func Test_chapterPages_routes(t *testing.T) {
 		mux.ServeHTTP(rr, httptest.NewRequest("GET", chapterPagePath(p.Number), nil))
 		assert.Equal(t, http.StatusOK, rr.Code, chapterPagePath(p.Number))
 	}
-	for _, path := range []string{"/chapters/1", "/chapters/6", "/chapters/x", "/chapters/5/extra"} {
+	for _, path := range []string{"/chapters/0", "/chapters/10", "/chapters/x", "/chapters/5/extra"} {
 		rr := httptest.NewRecorder()
 		mux.ServeHTTP(rr, httptest.NewRequest("GET", path, nil))
 		assert.Equal(t, http.StatusNotFound, rr.Code, path)
@@ -125,6 +134,10 @@ func Test_chapterPages_data(t *testing.T) {
 			for _, c := range prog.Commands {
 				assert.NotRegexp(t, singleDashFlag, c, "%s: use --flag for a long flag", prog.Name)
 			}
+			if prog.Demo != "" {
+				_, ok := handlers[prog.Demo]
+				assert.True(t, ok, "%s: demo %s has no handler", prog.Name, prog.Demo)
+			}
 		}
 	}
 }
@@ -150,26 +163,36 @@ func Test_buildChapterPages(t *testing.T) {
 	}, p.Pages)
 	assert.Empty(t, pages[8].Drills)
 	assert.Equal(t, "/ask-page?chapter=8", pages[8].AskHref)
+	assert.Equal(t, "https://github.com/opendroid/the-gpl/tree/master/chapter5", p.SourceURL)
+	assert.False(t, p.HasCommands)
 }
 
+func Test_buildChapterPages_hasCommands(t *testing.T) {
+	pages := buildChapterPages([]chapterPage{
+		{Number: 1, Programs: []ChapterProgram{{Name: "a"}, {Name: "b", Commands: []string{"the-gpl b"}}}},
+		{Number: 2, Programs: []ChapterProgram{{Name: "c"}}},
+	}, nil, nil)
+	assert.True(t, pages[1].HasCommands)
+	assert.False(t, pages[2].HasCommands)
+}
+
+// Test_chapterCards checks that every chapter has a page, so no /chapters
+// card sends a reader off the site.
 func Test_chapterCards(t *testing.T) {
 	cards := chapterCards()
 	require.Len(t, cards, len(bookChapters))
 	for _, c := range cards {
-		switch c.Number {
-		case 5, 8, 9:
-			assert.Equal(t, chapterPagePath(c.Number), c.Page)
-		default:
-			assert.Empty(t, c.Page, "chapter %d", c.Number)
-		}
+		assert.Equal(t, chapterPagePath(c.Number), c.Page, "chapter %d has no page", c.Number)
 	}
 }
 
 func Test_chaptersHandler_linksPages(t *testing.T) {
 	withRealTemplates(t)
 	body := serve(t, chaptersHandler, "/chapters").Body.String()
-	assert.Contains(t, body, `<a class="chapter-card" href="/chapters/5">`)
-	assert.Contains(t, body, `<a class="chapter-card" href="https://github.com/opendroid/the-gpl/tree/master/chapter1" target="_blank" rel="noopener">`)
+	for _, c := range bookChapters {
+		assert.Contains(t, body, `<a class="chapter-card" href="/chapters/`+strconv.Itoa(c.Number)+`">`)
+	}
+	assert.NotContains(t, body, `<a class="chapter-card" href="https://`)
 }
 
 func Test_tutorLink(t *testing.T) {
