@@ -1,0 +1,2 @@
+update: empty input
+lock free: true

@@ -1,0 +1,5 @@
+yield 0
+got 0
+yield 1
+got 1
+stopped early

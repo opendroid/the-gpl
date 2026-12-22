@@ -89,8 +89,8 @@ would now cover about 1,300 calls a day.
 | A | `/modern` page: book vs. now, by chapter and Go release | 6 h | Done (#104), live 2026-12-21; book section numbers checked against the book 2026-12-22 |
 | — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | Due about 2027-01-11. On 2026-12-22 the user chose to start the rest of phase B now, so it no longer gates phase B; it still reads demand, which informs phase C's launch posts and later work. The r/golang post went up 2026-12-22 and Reddit's site-wide filter held it at once; the moderators were asked to approve it. If it is not visible by about 2026-12-26, post in another channel so the checkpoint still measures something |
 | B | Drill harness in CI (each drill runs with its own `go.mod`, shown output must match) | 4 h | Done (#106), built before the checkpoint by choice on 2026-12-21; the two sample drills were reviewed 2026-12-22 |
-| B | Chapter page template; chapters 5, 8, 9 | 6 h | Done (#117): `/chapters/5`, `/8`, `/9`; chapters 8 and 9 have no drills yet |
-| B | 30 drills (write + review) | 9 h | |
+| B | Chapter page template; chapters 5, 8, 9 | 6 h | Done (#117): `/chapters/5`, `/8`, `/9`; each shows 10 drills since #123 |
+| B | 30 drills (write + review) | 9 h | Done (#123): 10 each for chapters 5, 8 and 9; two compare with an older go line (`go 1.20`, `go 1.21`) |
 | B | Time-layout tool | 3 h | |
 | B | Home page revamp; Playground links | 2 h | |
 | C | Drill-finished log line; launch posts | 2 h | |
@@ -105,7 +105,10 @@ would now cover about 1,300 calls a day.
   Go; a drill lists an older go line only when comparing with it is the point (#105).
 - **Build time:** the Dockerfile runs `go test ./...`, so drill tests make image builds slower.
   Measured in #105 with 2 drills (3 runs of `go run`): 0.35 s with a warm build cache, 8.7 s with
-  a cold one, which also compiles the standard-library packages the drills import.
+  a cold one, which also compiles the standard-library packages the drills import. Measured again
+  in #123 by timing `go test -count=1 ./drills` against master's 2 drills: 30 drills (32 runs)
+  took 2.3 s against 0.7 s with a warm cache, and 15–17 s against 14–15 s with an empty one,
+  which includes building the test binary.
 - **Per-instance limits:** the per-minute limits live in each instance's memory (up to 20
   instances). The daily cap is the hard ceiling, and it lives in Firestore.
 - **Copyright:** summaries and code in our own words; cite exercises by number; never paste the

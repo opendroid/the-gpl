@@ -1,0 +1,5 @@
+Go false
+Go true
+true
+Go 1.27 true
+<nil> false

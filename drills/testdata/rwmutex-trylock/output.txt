@@ -1,0 +1,4 @@
+another reader: true
+a writer: false
+a writer, once readers leave: true
+a reader, while writing: false

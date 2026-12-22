@@ -1,0 +1,4 @@
+receive: <nil>
+send: send on closed channel
+close again: close of closed channel
+close nil: close of nil channel
