@@ -1,0 +1,44 @@
+# Dependabot version updates: once a week, one grouped PR per ecosystem, so the
+# repo stays on the latest releases. Security updates are enabled separately in
+# the repository settings and still arrive as they are published.
+#
+# These PRs have no issue, unlike the repo's usual issue-then-PR flow. Review
+# and merge them like any other PR once CI and the Cloud Build check pass.
+version: 2
+updates:
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Los_Angeles"
+    labels: ["dependencies"]
+    groups:
+      go-modules:
+        patterns: ["*"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Los_Angeles"
+    labels: ["dependencies"]
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # The Dockerfile's golang and alpine base images.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Los_Angeles"
+    labels: ["dependencies"]
+    groups:
+      docker-images:
+        patterns: ["*"]
