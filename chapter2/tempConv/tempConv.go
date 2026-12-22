@@ -46,7 +46,7 @@ func (f Fahrenheit) ToC() Celsius {
 	return Celsius((f - 32) * 5 / 9)
 }
 
-// ToK converts a Fahrenheit to °K
+// ToK converts a Fahrenheit temperature to Kelvin
 func (f Fahrenheit) ToK() Kelvin {
 	return Kelvin(f.ToC()) + FreezingPointK
 }
@@ -56,7 +56,7 @@ func (c Celsius) ToF() Fahrenheit {
 	return Fahrenheit(c*9/5 + 32)
 }
 
-// ToK converts a Celsius to °K
+// ToK converts a Celsius temperature to Kelvin
 func (c Celsius) ToK() Kelvin {
 	return Kelvin(c) + FreezingPointK
 }
@@ -85,9 +85,9 @@ func (c Celsius) String() string {
 	return fmt.Sprintf("%.2f°C", c)
 }
 
-// String prints in format 100°K value
+// String prints in format 100K value. Kelvin takes no degree sign
 //
 //	Can use in %s fmt.Printf format
 func (k Kelvin) String() string {
-	return fmt.Sprintf("%.2f°K", k)
+	return fmt.Sprintf("%.2fK", k)
 }

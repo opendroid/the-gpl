@@ -2,9 +2,11 @@ package clients
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 
 	secretmanager "cloud.google.com/go/secretmanager/apiv1"
 	"cloud.google.com/go/secretmanager/apiv1/secretmanagerpb"
@@ -54,5 +56,17 @@ func readAnthropicSecret(ctx context.Context, project string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("access secret: %w", err)
 	}
-	return string(result.Payload.Data), nil
+	return secretKey(result.Payload.Data)
+}
+
+// secretKey turns a secret's payload into an API key. A secret saved with a
+// trailing newline, as echo and most editors add, would otherwise become a key
+// the API refuses, so surrounding white space is dropped. An empty secret is an
+// error, so the caller falls back to the environment.
+func secretKey(data []byte) (string, error) {
+	key := strings.TrimSpace(string(data))
+	if key == "" {
+		return "", errors.New("secret is empty")
+	}
+	return key, nil
 }

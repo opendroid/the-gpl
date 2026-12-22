@@ -44,7 +44,7 @@ func (c *celsiusFlag) Set(s string) error {
 		return nil
 	}
 
-	return fmt.Errorf("invalid temperature %q. Should be %.2f°C or °F or °K", s, value)
+	return fmt.Errorf("invalid temperature %q. Should be %.2f°C, °F or K", s, value)
 }
 
 // Type names the value in a command's help. With it, the flag types also
@@ -80,7 +80,7 @@ func (f *fahrenheitFlag) Set(s string) error {
 		f.Fahrenheit = tempConv.Kelvin(value).ToF()
 		return nil
 	}
-	return fmt.Errorf("invalid temperature %q. Should be %.2f°C or °F or °K", s, value)
+	return fmt.Errorf("invalid temperature %q. Should be %.2f°C, °F or K", s, value)
 }
 
 // FahrenheitFlag creates a custom flag
@@ -90,7 +90,7 @@ func FahrenheitFlag(name string, value tempConv.Fahrenheit, usage string, set *f
 	return &v.Fahrenheit
 }
 
-// Set satisfy the flag interface for kelvinFlag, Convert to °K
+// Set satisfy the flag interface for kelvinFlag, Convert to Kelvin
 func (k *kelvinFlag) Set(s string) error {
 	var unit string
 	var value float64
@@ -106,7 +106,7 @@ func (k *kelvinFlag) Set(s string) error {
 		k.Kelvin = tempConv.Kelvin(value)
 		return nil
 	}
-	return fmt.Errorf("invalid temperature %q. Should be %.2f°C or °F or °K", s, value)
+	return fmt.Errorf("invalid temperature %q. Should be %.2f°C, °F or K", s, value)
 }
 
 // KelvinFlag creates a custom flag

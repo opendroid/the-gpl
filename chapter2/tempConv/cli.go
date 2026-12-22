@@ -22,9 +22,9 @@ func NewTempCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().Float64Var(&c, "c", float64(FreezingPointC), "°Celsius")
-	cmd.Flags().Float64Var(&f, "f", float64(FreezingPointC), "°Fahrenheit")
-	cmd.Flags().Float64Var(&k, "k", float64(FreezingPointC), "°Kelvin")
+	cmd.Flags().Float64Var(&c, "c", float64(FreezingPointC), "a temperature in Celsius")
+	cmd.Flags().Float64Var(&f, "f", float64(FreezingPointC), "a temperature in Fahrenheit")
+	cmd.Flags().Float64Var(&k, "k", float64(FreezingPointC), "a temperature in Kelvin")
 
 	return cmd
 }

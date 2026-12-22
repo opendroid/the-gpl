@@ -11,7 +11,7 @@ Source: https://github.com/opendroid/the-gpl
 ## Chapters
 
 - [Chapter 1 — Tutorial](https://github.com/opendroid/the-gpl/tree/master/chapter1): Lissajous GIF, HTTP fetch, duplicate line finder, maps/arrays/strings, goroutine channels, Dialogflow bot, Speech-to-Text live caption.
-- [Chapter 2 — Program Structure](https://github.com/opendroid/the-gpl/tree/master/chapter2): Bit counting (popcount), temperature unit conversion (°F/°C/°K).
+- [Chapter 2 — Program Structure](https://github.com/opendroid/the-gpl/tree/master/chapter2): Bit counting (popcount), temperature unit conversion (°F, °C, K).
 - [Chapter 3 — Basic Types](https://github.com/opendroid/the-gpl/tree/master/chapter3): Mandelbrot fractal renderer (color + B&W), 3-D surface plots (sinc/egg/valley/square), string utilities, numeric constants.
 - [Chapter 4 — Composite Types](https://github.com/opendroid/the-gpl/tree/master/chapter4): Arrays, slices, maps, structs, JSON/XML marshalling, GitHub issues API client, git commit templates.
 - [Chapter 5 — Functions](https://github.com/opendroid/the-gpl/tree/master/chapter5): Recursive HTML link finder, HTML pretty-printer, web crawler (Exercise 5.13), topological sort, variadic functions, closures.
