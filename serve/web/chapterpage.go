@@ -369,8 +369,9 @@ var chapterPages = []chapterPage{
 			},
 			{
 				Name:   "Search with a deadline",
-				What:   "A web handler that gives its upstream call a deadline through `context`, derived from the request, so a client that hangs up cancels the call too.",
+				What:   "A web handler that searches Wikipedia and gives the call a deadline through `context`, derived from the request, so a client that hangs up cancels the call too. The `timeout` parameter sets the deadline: `1ms` shows it cutting a search off.",
 				Source: "chapter8/search",
+				Demo:   "/search",
 			},
 		},
 	},

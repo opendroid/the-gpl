@@ -40,7 +40,7 @@ func startServer(port int) {
 	slog.Info(fmt.Sprintf("%s/graph", prefix))
 	slog.Info(fmt.Sprintf("%s/egg", prefix))
 	slog.Info(fmt.Sprintf("%s/sinc", prefix))
-	slog.Info(fmt.Sprintf("%s/search?q=%%22%s%%22&Timeout=3s", prefix, "The%20Go%20Programming%20Language"))
+	slog.Info(fmt.Sprintf("%s/search?q=goroutine&timeout=3s", prefix))
 	slog.Info(fmt.Sprintf("%s/mandel", prefix))
 	slog.Info(fmt.Sprintf("%s/mandelbw", prefix))
 	slog.Info(fmt.Sprintf("%s/incr", prefix))

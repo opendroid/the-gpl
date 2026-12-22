@@ -158,13 +158,13 @@ func Test_askHandler_internalErrorHidden(t *testing.T) {
 
 // withAsker swaps the package-level tutor for one that sends misses through
 // limitedAsker (with a roomy daily budget) to inner, with an empty in-memory cache.
-func withAsker(t *testing.T, inner clients.Asker, m *modelLimiter) {
+func withAsker(t *testing.T, inner clients.Asker, m *callLimiter) {
 	t.Helper()
 	withAskerBudget(t, inner, m, clients.NewMemoryDailyBudget(100))
 }
 
 // withAskerBudget is withAsker with an explicit daily budget.
-func withAskerBudget(t *testing.T, inner clients.Asker, m *modelLimiter, b clients.DailyBudget) {
+func withAskerBudget(t *testing.T, inner clients.Asker, m *callLimiter, b clients.DailyBudget) {
 	t.Helper()
 	orig := tutor
 	tutor = clients.NewCachingAsker(&limitedAsker{inner: inner, lim: m, budget: b}, clients.NewMemoryTutorCache())
