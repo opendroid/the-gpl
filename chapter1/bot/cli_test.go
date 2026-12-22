@@ -8,7 +8,7 @@ import (
 
 	clientsMock "github.com/opendroid/the-gpl/mocks/clients"
 
-	"github.com/golang/mock/gomock"
+	"go.uber.org/mock/gomock"
 
 	"github.com/opendroid/the-gpl/clients"
 	"github.com/stretchr/testify/assert"

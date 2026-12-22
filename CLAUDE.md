@@ -38,7 +38,7 @@ clients/           External API clients — Anthropic, Dialogflow, the Gateway t
 │                  aggregates them, and the tutor answer cache (tutorcache.go, tutor.go)
 modern/           /modern page data: what changed in Go since the book, with example tests
 drills/           Idiom drills and the harness that runs each one under its own go.mod
-mocks/             golang/mock generated mocks
+mocks/             go.uber.org/mock generated mocks (`go generate ./clients`; mockgen is a go.mod tool)
 tools/tutorcompare/ Offline tool: replays cached tutor questions on several models, writes an HTML report
 public/            Static assets served at /public/css/ and /public/images/
 ```
@@ -222,7 +222,7 @@ on the Cloud Run runtime service account.
 - Standard Go: `gofmt`-formatted, GoDoc comments on all exported symbols.
 - Errors wrapped with `%w` (not string concatenation).
 - Structured logging via `log/slog` (initialized in `main.go`); do not add new `log.Printf` calls.
-- Tests use `github.com/stretchr/testify`; mocks via `github.com/golang/mock`.
+- Tests use `github.com/stretchr/testify`; mocks via `go.uber.org/mock` (regenerate with `go generate ./clients`, which runs `go tool mockgen`).
 - Exercise functions named with chapter+number prefix, e.g. `E51FindLinks` = Exercise 5.1.
 
 ## Do NOT Change
