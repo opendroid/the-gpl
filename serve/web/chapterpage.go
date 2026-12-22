@@ -70,6 +70,17 @@ var chapterPages = []chapterPage{
 		},
 		Programs: []ChapterProgram{
 			{
+				Name:      "Find duplicate lines",
+				What:      "Counts lines with a map, reading files or standard input, and prints each line that occurs more than once with its count. Given files, it also names the files each line is in. A map's order changes from run to run, so it sorts the output: the most frequent first.",
+				Source:    "chapter1/dup",
+				Exercises: []string{"1.4"},
+				Commands: []string{
+					"printf 'go\\nrust\\ngo\\n' | the-gpl dup",
+					"printf 'go\\nrust\\n' > dup1.txt; printf 'go\\nzig\\nzig\\n' > dup2.txt",
+					"the-gpl dup dup1.txt dup2.txt",
+				},
+			},
+			{
 				Name:      "Lissajous GIF",
 				What:      "Draws an animated GIF of Lissajous figures, cycling through an eight-colour palette. Flags set the number of cycles and frames, the image size and the file name. The site's own Lissajous demo serves the same animation over HTTP.",
 				Source:    "chapter1/lissajous",

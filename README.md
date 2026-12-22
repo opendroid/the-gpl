@@ -108,6 +108,7 @@ Use these commands to run utilities:
 5. `fetch` fetches web pages at the same time and prints how long each took.
 6. `du` measures the disk usage of a directory.
 7. `lissajous` saves a Lissajous animation as a GIF.
+8. `dup` prints the lines that occur more than once, in files or standard input.
 
 ```shell script
 $ the-gpl bits --n=0xBAD0FACE # will count 1 bits in n
@@ -129,6 +130,10 @@ $ the-gpl du --dir="$HOME/go"
 
 # A Lissajous GIF, 512x512 pixels (--size is half the width), 20 frames, 10 cycles
 $ the-gpl lissajous --file="$HOME/Downloads/lis.gif" --size=256 --frames=20 --cycles=10
+
+# Lines that occur more than once, with their counts and the files they are in
+$ the-gpl dup notes.txt todo.txt
+$ printf 'go\nrust\ngo\n' | the-gpl dup
 ```
 
 ### Crawling Examples
