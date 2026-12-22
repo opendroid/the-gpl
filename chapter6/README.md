@@ -46,14 +46,14 @@ fmt.Println(s.Elements()) // [1 64 128 256]
 | `Remove(x uint)` | Removes x from the set |
 | `RemoveInts(x ...uint)` | Removes multiple values |
 | `Clear()` | Empties the set |
-| `Len() int` | Number of elements (Exercise 6.1). Counts a repeated `Add` twice: see #143 |
+| `Len() int` | Number of elements (Exercise 6.1) |
 | `Copy() *IntSet` | Returns a copy that shares nothing with the original (Exercise 6.1) |
 | `Elements() []uint` | Sorted slice of all elements (Exercise 6.4) |
 | `String() string` | `"{1 2 3}"` representation |
 | `UnionWith(t *IntSet)` | Adds t's elements to this set, in place |
 | `IntersectWith(t *IntSet) *IntSet` | Returns a new set: s ∩ t (Exercise 6.3) |
 | `DifferenceWith(t *IntSet) *IntSet` | Returns a new set: t − s, the elements of t not in s (Exercise 6.3) |
-| `SymmetricDifference(t *IntSet) *IntSet` | Meant to return (s ∪ t) − (s ∩ t); it returns an empty set until #143 is fixed (Exercise 6.3) |
+| `SymmetricDifference(t *IntSet) *IntSet` | Returns a new set: (s ∪ t) − (s ∩ t), the elements in exactly one of them (Exercise 6.3) |
 
 `UnionWith` changes the set it's called on. The other three leave both sets as they are.
 
@@ -84,6 +84,9 @@ word becomes 0. `Elements()` and `String()` walk the list in order.
 go test ./chapter6/...
 go test -v ./chapter6/...   # see each operation tested
 ```
+
+`TestIntSet_setOperations` checks every set operation against a plain `map[uint]bool` model of
+the same sets, including empty, disjoint and identical ones.
 
 ## Go Features Demonstrated
 

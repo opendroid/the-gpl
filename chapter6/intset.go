@@ -101,9 +101,9 @@ func (s *IntSet) Add(x uint) {
 		base: int(x / bitsPerWord),
 		word: 1 << (x % bitsPerWord),
 	}
-	s.count++
 	el := s.getBaseItem(x)
 	if el == nil { // Add a new one
+		s.count++
 		next := s.getNextBaseItem(x)
 		if next == nil {
 			_ = s.list.PushBack(xItem)
@@ -115,6 +115,10 @@ func (s *IntSet) Add(x uint) {
 
 	// Update existing 'Base' word to add new bit
 	item := el.Value.(intSetItem) // Get current item
+	if item.word&xItem.word != 0 {
+		return // x is already in the set
+	}
+	s.count++
 	xItem.word |= item.word
 	_ = s.list.InsertAfter(xItem, el) // Add updated word
 	s.list.Remove(el)                 // Remove previous one
@@ -180,9 +184,11 @@ func (s *IntSet) DifferenceWith(t *IntSet) *IntSet {
 // SymmetricDifference returns a new IntSet of elements in either s or t but not both ((s ∪ t) − (s ∩ t)).
 // Exercise 6.3.
 func (s *IntSet) SymmetricDifference(t *IntSet) *IntSet {
-	r := s.Copy()
-	r.UnionWith(t)
-	return r.DifferenceWith(s.IntersectWith(t))
+	union := s.Copy()
+	union.UnionWith(t)
+	// DifferenceWith returns its argument minus its receiver, so the
+	// intersection is the receiver here: (s ∪ t) − (s ∩ t).
+	return s.IntersectWith(t).DifferenceWith(union)
 }
 
 // RemoveInts removes multiple positive integers x to the set
@@ -220,12 +226,11 @@ func (s *IntSet) UnionWith(t *IntSet) {
 		}
 	}
 
-	// Check if few more are left
+	// Append t's words that lie past s's last word, or all of them if s is empty.
 	sLast := s.list.Back()
-	sLastItem := sLast.Value.(intSetItem)
 	for element := t.list.Front(); element != nil; element = element.Next() {
 		tItem := element.Value.(intSetItem)
-		if tItem.base > sLastItem.base {
+		if sLast == nil || tItem.base > sLast.Value.(intSetItem).base {
 			_ = s.list.PushBack(tItem)
 		}
 	}
