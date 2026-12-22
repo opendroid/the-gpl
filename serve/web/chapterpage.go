@@ -37,11 +37,118 @@ type ChapterProgram struct {
 	Source    string   // file or directory in the repo, such as "chapter5/crawl.go"
 	Exercises []string // the book exercises it solves, such as "5.13"
 	Commands  []string // shell commands that run it; each was checked by running it
+	Demo      string   // path of a page on this site that shows it running, such as "/lis"
 }
 
-// chapterPages lists the chapters that have a page, in book order. Text is our
-// own; never the book's.
+// chapterPages lists the chapters that have a page, in book order. Every
+// chapter in bookChapters has one, so no /chapters card leaves the site. Text
+// is our own; never the book's.
 var chapterPages = []chapterPage{
+	{
+		Number:  1,
+		Summary: "Chapter 1 is a quick tour of Go: command-line arguments, counting duplicate lines with a map, drawing an animated GIF, fetching URLs one after another and then all at once with goroutines and channels, and a small web server. Later chapters cover each topic properly. Since the book, a counting loop can range over an integer, the random-number generator seeds itself and has a `math/rand/v2` package, and the helpers in `io/ioutil` moved to `io` and `os`.",
+		Programs: []ChapterProgram{
+			{
+				Name:      "Lissajous GIF",
+				What:      "Draws an animated GIF of Lissajous figures, cycling through an eight-colour palette. Flags set the number of cycles and frames, the image size and the file name. The site's own Lissajous demo serves the same animation over HTTP.",
+				Source:    "chapter1/lissajous",
+				Exercises: []string{"1.6"},
+				Commands: []string{
+					"the-gpl lissajous --cycles=3 --file=lis.gif",
+				},
+				Demo: "/lis",
+			},
+			{
+				Name:   "Fetch URLs at once",
+				What:   "Starts one goroutine per URL and prints how long each took and how many bytes it returned, in the order they finish. With `--body` it prints the pages instead.",
+				Source: "chapter1/channels",
+				Commands: []string{
+					"the-gpl fetch --site=https://the-gpl.com/ --site=https://the-gpl.com/modern",
+				},
+			},
+			{
+				Name:   "Dialogflow bot",
+				What:   "Talks to a Dialogflow agent, from a scripted conversation or typed at the command line. It needs a Google Cloud project and credentials.",
+				Source: "chapter1/bot",
+			},
+			{
+				Name:   "Live captions",
+				What:   "Reads audio from a local RTP stream, sends it to Google's Speech-to-Text and prints the words as they are recognised. It needs Google Cloud credentials.",
+				Source: "chapter1/livecaption",
+			},
+		},
+	},
+	{
+		Number:  2,
+		Summary: "Chapter 2 covers how a Go program is put together: names and declarations, variables and pointers, assignment, type declarations, packages and their initialization, and scope. Its examples are a temperature-conversion package and a bit counter that fills a lookup table when its package starts. Since the book, `new` can take a value as well as a type, a type alias gives an existing type a second name, and `math/bits` counts bits for you.",
+		Programs: []ChapterProgram{
+			{
+				Name:      "Temperature conversion",
+				What:      "`Celsius`, `Fahrenheit` and `Kelvin` are separate types over `float64`, with methods that convert between them and `String` methods that print the unit. The command prints each of `--c`, `--f` and `--k` in all three units; a flag you leave out counts as 0.",
+				Source:    "chapter2/tempConv",
+				Exercises: []string{"2.1"},
+				Commands: []string{
+					"the-gpl temp --c=100",
+					"the-gpl temp --f=-40",
+				},
+			},
+			{
+				Name:      "Counting bits",
+				What:      "Counts the 1 bits in a 64-bit number three ways: one lookup per byte in a 256-entry table that `init` fills, the same lookups in a loop, and a shift through all 64 bits. Benchmarks in the test file compare them.",
+				Source:    "chapter2/bitsCount",
+				Exercises: []string{"2.3", "2.4"},
+				Commands: []string{
+					"the-gpl bits --n=255",
+				},
+			},
+		},
+	},
+	{
+		Number:  3,
+		Summary: "Chapter 3 covers Go's basic types: integers and overflow, floating point, complex numbers, booleans, strings and UTF-8, the `strings`, `bytes`, `strconv` and `unicode` packages, and constants with `iota`. Its examples draw a 3-D surface as SVG and the Mandelbrot set as a PNG. Since the book, number literals can be written in binary, in `0o` octal and with `_` separators, shift counts may be signed, `strings.Builder` builds strings, and `strings.Cut` splits one at a separator.",
+		Programs: []ChapterProgram{
+			{
+				Name:      "3-D surfaces as SVG",
+				What:      "Projects a function of x and y onto a grid of polygons and writes it as SVG, skipping cells where the function returns an infinity or NaN. There are four surfaces: sinc, an egg box, a valley and a square-wave grid. The site serves each one from a handler that writes the SVG.",
+				Source:    "chapter3/surface.go",
+				Exercises: []string{"3.1", "3.2", "3.4"},
+				Demo:      "/sinc",
+			},
+			{
+				Name:      "Mandelbrot set",
+				What:      "Renders the Mandelbrot set as a PNG, either in full colour with four samples per pixel to smooth the edges, or in greyscale. Rows are computed by goroutines, with a limit on how many run at once, as Exercise 8.5 asks.",
+				Source:    "chapter3/mandelbrot.go",
+				Exercises: []string{"3.5", "3.6"},
+				Demo:      "/mandel",
+			},
+			{
+				Name:   "String helpers",
+				What:   "`Basename` strips the directories and the extension from a path, `Comma` puts commas into a string of digits by recursion, and `IntsToString` formats a slice of ints with a `bytes.Buffer`.",
+				Source: "chapter3/tstrings",
+			},
+		},
+	},
+	{
+		Number:  4,
+		Summary: "Chapter 4 covers composite types: arrays, slices and how `append` grows them, maps, structs and embedding, and encoding structs as JSON, and it ends with text and HTML templates. Its examples search GitHub's issue tracker and print the results through a template. Since the book, the `slices` and `maps` packages handle the common loops, `clear` empties a map, struct literals can set promoted fields, and JSON gained the `omitzero` option and a new `encoding/json/v2`.",
+		Programs: []ChapterProgram{
+			{
+				Name:   "Slices of one array",
+				What:   "The bodies of the solar system sit in one array, indexed by constants made with `iota`. `InnerPlanets`, `GasGiants` and `TNO` return slices of it, so each slice's capacity runs to the end of the array, and the test prints each one's length and capacity.",
+				Source: "chapter4/slices.go",
+			},
+			{
+				Name:   "GitHub issue search",
+				What:   "`SearchGitIssues` sends search terms to GitHub's issue-search API and decodes the JSON reply into structs, with field tags that map names such as `html_url` to Go fields.",
+				Source: "chapter4/searchGitIssues.go",
+			},
+			{
+				Name:   "Issue reports",
+				What:   "`SearchTextTemplate` and `SearchHTMLTemplate` format search results as a plain-text report and as an HTML table, with a `daysAgo` function added to each template.",
+				Source: "chapter4/gitTemplates.go",
+			},
+		},
+	},
 	{
 		Number:  5,
 		Summary: "Chapter 5 is about functions: multiple results, errors returned as values, functions as values you can store and pass, closures, variadic parameters, and `defer`, `panic` and `recover`. Its examples walk an HTML tree, crawl the links of a site and order courses by their prerequisites. Since the book, errors can wrap other errors, functions can take type parameters, each loop iteration gets its own variables, and `range` can loop over a function.",
@@ -94,6 +201,40 @@ var chapterPages = []chapterPage{
 				What:      "`MaxInt` and `MinInt` take any number of arguments; `MaxIntOf` and `MinIntOf` require at least one. `MaxOf` and `MinOf` in generics.go do the same for any ordered type.",
 				Source:    "chapter5/variadic.go",
 				Exercises: []string{"5.15"},
+			},
+		},
+	},
+	{
+		Number:  6,
+		Summary: "Chapter 6 is about methods: declaring them on any named type, pointer and value receivers, embedding a struct to promote its methods, method values and expressions, and hiding fields to encapsulate a type. Its main example is a set of small integers stored as a bit vector. Since the book, types and their methods can be generic, Go 1.27 allows a method to have its own type parameters, and a set can hand out its members through an iterator.",
+		Programs: []ChapterProgram{
+			{
+				Name:      "IntSet",
+				What:      "A set of non-negative integers kept as bits in a linked list of machine words, with no word stored for a range that holds no members. It has `Add`, `Has`, `Remove` and `Clear`, union, intersection, difference and symmetric difference, `Len`, `Copy` and a sorted `Elements` slice. The word size, 32 or 64 bits, comes from a constant expression.",
+				Source:    "chapter6/intset.go",
+				Exercises: []string{"6.1", "6.2", "6.3", "6.4", "6.5"},
+			},
+		},
+	},
+	{
+		Number:  7,
+		Summary: "Chapter 7 covers interfaces: what it means to satisfy one, `io.Writer` and its relatives, `flag.Value`, sorting with `sort.Interface`, `http.Handler`, the `error` interface, and type assertions and type switches. Since the book, interfaces also constrain type parameters, `slices.Sort` and `slices.SortFunc` sort without `sort.Interface`, `http.ServeMux` routes by method and wildcard, and `errors.AsType` checks an error's type.",
+		Programs: []ChapterProgram{
+			{
+				Name:      "Counting writers",
+				What:      "`ByteCounter`, `WordCounter` and `LineCounter` are `io.Writer`s that count what is written to them. `CountingWriter` wraps another writer and reports how many bytes went through, and `BroadcastWriters` copies each write to several writers, as `io.MultiWriter` does. The command sends one text to all three counters and prints the counts; its `Characters` count is in bytes.",
+				Source:    "chapter7/counters.go",
+				Exercises: []string{"7.1", "7.2"},
+				Commands: []string{
+					"the-gpl count",
+					"the-gpl count --text='Hello, 世界'",
+				},
+			},
+			{
+				Name:      "Temperature flags",
+				What:      "`CelsiusFlag`, `FahrenheitFlag` and `KelvinFlag` register `flag.Value` types whose `Set` method reads a number and a unit, such as `212F` or `300K`, and converts it. A value with no unit is refused.",
+				Source:    "chapter7/tempConv.go",
+				Exercises: []string{"7.6"},
 			},
 		},
 	},
@@ -215,6 +356,7 @@ func buildChapterPages(pages []chapterPage, changes []modern.Change, ds []drills
 			SummaryHTML: inlineCode(p.Summary),
 			Toolchain:   runtime.Version(),
 			Pages:       others,
+			SourceURL:   chapterURL(p.Number),
 		}
 		for _, c := range changes {
 			if c.Chapter == p.Number {
@@ -236,6 +378,7 @@ func buildChapterPages(pages []chapterPage, changes []modern.Change, ds []drills
 			}
 		}
 		for _, prog := range p.Programs {
+			data.HasCommands = data.HasCommands || len(prog.Commands) > 0
 			data.Programs = append(data.Programs, ChapterProgramView{
 				ChapterProgram: prog,
 				WhatHTML:       inlineCode(prog.What),

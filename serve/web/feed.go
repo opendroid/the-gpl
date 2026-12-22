@@ -23,6 +23,12 @@ type FeedItem struct {
 // Each item's guid is its link plus its date, so a page can be announced again later.
 var feedItems = []FeedItem{
 	{
+		Title:       "A page for every chapter",
+		Path:        "/chapters",
+		Description: "Chapters 1, 2, 3, 4, 6 and 7 now have pages too, so every chapter card stays on the site. Each shows what changed in Go since the book, the repo's programs with commands checked by running them, links to the site's demos, and questions to ask the tutor.",
+		Published:   feedTime(2026, time.December, 23, 0, 5),
+	},
+	{
 		Title:       "Chapter pages for chapters 5, 8 and 9",
 		Path:        "/chapters",
 		Description: "Pages for Functions, Goroutines and Channels, and Concurrency with Shared Variables: what changed in Go since the book, drills whose output is checked by running them, the repo's programs with commands to run them, and questions to ask the tutor.",

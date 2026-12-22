@@ -131,7 +131,7 @@ func Test_chaptersHandler(t *testing.T) {
 		t.Fatalf("chaptersHandler: status %d, want %d", rr.Code, http.StatusOK)
 	}
 	body := rr.Body.String()
-	for _, want := range []string{"Chapters", "Tutorial", "github.com/opendroid/the-gpl/tree/master/chapter1"} {
+	for _, want := range []string{"Chapters", "Tutorial", `href="/chapters/1"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("chaptersHandler: body missing %q", want)
 		}

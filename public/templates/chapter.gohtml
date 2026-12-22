@@ -65,7 +65,7 @@
 
         <section class="cp-block" id="programs">
             <h2>In this repo</h2>
-            <p class="cp-note">Programs for this chapter in <a href="https://github.com/opendroid/the-gpl" rel="noopener">opendroid/the-gpl</a>. To run the commands, install the CLI with <code>go install github.com/opendroid/the-gpl@latest</code>.</p>
+            <p class="cp-note">Programs for this chapter in <a href="{{.SourceURL}}" rel="noopener"><code>chapter{{.Number}}/</code></a> of <a href="https://github.com/opendroid/the-gpl" rel="noopener">opendroid/the-gpl</a>. In a clone of the repo, <code>go test ./chapter{{.Number}}/...</code> runs its tests.{{if .HasCommands}} To run the commands, install the CLI with <code>go install github.com/opendroid/the-gpl@latest</code>.{{end}}</p>
             <ul class="cp-programs">
                 {{range .Programs}}
                 <li class="cp-program">
@@ -74,7 +74,8 @@
                         {{range .Exercises}}<span class="badge badge-route">Exercise {{.}}</span>{{end}}
                     </div>
                     <p>{{.WhatHTML}}</p>
-                    <a class="cp-source" href="{{.SourceURL}}" rel="noopener">{{.Source}}</a>
+                    <a class="cp-source" href="{{.SourceURL}}" rel="noopener">{{.Source}}</a>{{with .Demo}}
+                    <a class="cp-source cp-demo" href="{{.}}">See it running on this site</a>{{end}}
                     {{with .Commands}}<pre class="cp-shell">{{range .}}{{.}}
 {{end}}</pre>{{end}}
                 </li>
