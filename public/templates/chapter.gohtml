@@ -62,9 +62,10 @@
         <section class="cp-block" id="drills">
             <h2>Drills</h2>
             <p class="cp-note">Read the program, decide what it prints, then open the answer. Each output shown comes from running the program in a module whose go.mod names that Go version; a test checks every one before each deploy.</p>
+            <p class="cp-progress" hidden><span class="cp-progress-count">0</span> of {{len .}} done, kept in this browser only. <button type="button" class="cp-progress-clear" hidden>Clear</button></p>
             {{range .}}
             <article class="mc cp-drill" id="drill-{{.ID}}">
-                <h3 class="mc-title"><a href="#drill-{{.ID}}">{{.Title}}</a></h3>
+                <h3 class="mc-title"><a href="#drill-{{.ID}}">{{.Title}}</a> <span class="badge badge-tag cp-done-mark">done</span></h3>
                 <p class="cp-drill-q">{{.QuestionHTML}}</p>
                 <pre class="mc-code"><code>{{.Code}}</code></pre>
                 <details class="cp-answer" data-drill="{{.ID}}">
@@ -87,6 +88,45 @@
                         navigator.sendBeacon('/drill/done?id=' + encodeURIComponent(d.dataset.drill));
                     });
                 });
+
+                // Remember the drills this browser has finished: opening an answer
+                // marks its drill done, in localStorage only. Where storage is
+                // refused, the progress line stays hidden.
+                (function () {
+                    var key = 'gpl-drills-done', raw, done;
+                    try { raw = localStorage.getItem(key); } catch (e) { return; }
+                    try { done = JSON.parse(raw || '{}'); } catch (e) { done = {}; }
+                    if (!done || typeof done !== 'object' || Array.isArray(done)) done = {};
+                    var bar = document.querySelector('.cp-progress');
+                    var count = bar.querySelector('.cp-progress-count'), clear = bar.querySelector('.cp-progress-clear');
+                    var answers = document.querySelectorAll('details.cp-answer');
+                    function save() { try { localStorage.setItem(key, JSON.stringify(done)); } catch (e) {} }
+                    function paint() {
+                        var n = 0;
+                        answers.forEach(function (d) {
+                            var on = !!done[d.dataset.drill];
+                            d.closest('.cp-drill').classList.toggle('cp-done', on);
+                            if (on) n++;
+                        });
+                        count.textContent = n;
+                        clear.hidden = n === 0;
+                    }
+                    answers.forEach(function (d) {
+                        d.addEventListener('toggle', function () {
+                            if (!d.open || done[d.dataset.drill]) return;
+                            done[d.dataset.drill] = 1;
+                            save();
+                            paint();
+                        });
+                    });
+                    clear.addEventListener('click', function () {
+                        answers.forEach(function (d) { delete done[d.dataset.drill]; });
+                        save();
+                        paint();
+                    });
+                    paint();
+                    bar.hidden = false;
+                })();
             </script>
         </section>
         {{end}}

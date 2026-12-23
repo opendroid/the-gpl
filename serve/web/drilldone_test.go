@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -118,4 +119,31 @@ func Test_drillDone_page(t *testing.T) {
 	}
 	body := serve(t, chapterHandler(1), chapterPagePath(1)).Body.String()
 	assert.NotContains(t, body, "sendBeacon", "a chapter with no drills sends nothing")
+}
+
+// Test_drillProgress_page: chapters with drills carry the progress line,
+// hidden until the script finds working storage, with the chapter's drill
+// count; a "done" badge on every drill; and the script that keeps progress in
+// localStorage. A chapter with no drills has none of it.
+func Test_drillProgress_page(t *testing.T) {
+	withRealTemplates(t)
+	ds, err := drills.Load()
+	require.NoError(t, err)
+	for _, ch := range []int{5, 8, 9} {
+		n := 0
+		for _, d := range ds {
+			if d.Chapter == ch {
+				n++
+			}
+		}
+		body := serve(t, chapterHandler(ch), chapterPagePath(ch)).Body.String()
+		assert.Contains(t, body, `<p class="cp-progress" hidden><span class="cp-progress-count">0</span> of `+strconv.Itoa(n)+` done, kept in this browser only.`)
+		assert.Equal(t, n, strings.Count(body, `class="badge badge-tag cp-done-mark">done</span>`), "chapter %d", ch)
+		assert.Contains(t, body, `var key = 'gpl-drills-done'`)
+		assert.Contains(t, body, `localStorage.setItem(key, JSON.stringify(done))`)
+		assert.Contains(t, body, `bar.hidden = false;`)
+	}
+	body := serve(t, chapterHandler(1), chapterPagePath(1)).Body.String()
+	assert.NotContains(t, body, "cp-progress")
+	assert.NotContains(t, body, "localStorage")
 }
