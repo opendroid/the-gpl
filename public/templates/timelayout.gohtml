@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Go time layouts: format, parse and explain — The GPL</title>
+    <meta name="description" content="Type a Go time layout such as 2006-01-02 and see what time.Format prints, how Go reads each part of it, and what time.Parse makes of a value. Every token and predefined layout, with examples.">
+    <link rel="canonical" href="https://the-gpl.com/time-layout">
+    {{template "head"}}
+    <link rel="stylesheet" href="/public/css/redesign/timelayout.css">
+</head>
+<body>
+{{template "navflex" .Active}}
+<main role="main">
+    <section class="container-820 fade-up tl-section">
+        <a class="demo-back" href="/demos">&larr; all demos</a>
+        <div class="kicker">// package time &middot; layouts</div>
+        <h1>Go time layouts</h1>
+        <p class="lede tl-lede">Go formats a time from an example: you write the reference time, <code>Mon Jan 2 15:04:05 MST 2006</code>, the way the result should look. In order, it reads 1 2 3 4 5 6 7: month 1, day 2, hour 3 (15), minute 4, second 5, year 6 (2006) and zone &minus;7. Type a layout to see what Go prints and how it reads each part. Everything below comes from Go&rsquo;s own <code>time</code> package.</p>
+
+        <form class="tl-form" action="/time-layout" method="get">
+            <label class="tl-field tl-layout">
+                <span>layout</span>
+                <input type="text" name="layout" value="{{.Layout}}" maxlength="{{.MaxRunes}}" spellcheck="false" autocapitalize="off" autocomplete="off">
+            </label>
+            <label class="tl-field tl-value">
+                <span>value to parse (optional)</span>
+                <input type="text" name="value" value="{{.Value}}" maxlength="{{.MaxRunes}}" spellcheck="false" autocapitalize="off" autocomplete="off">
+            </label>
+            <button type="submit" class="btn btn-accent">Show &rarr;</button>
+        </form>
+
+        {{with .Message}}<p class="tl-message" role="alert">{{.}}</p>{{end}}
+        {{if .Shown}}
+        <div class="tl-results">
+            <div class="tl-out-row">
+                <div class="tl-out-label">sample time</div>
+                <div class="tl-out"><code>{{.SampleOut}}</code></div>
+            </div>
+            <div class="tl-out-row">
+                <div class="tl-out-label">now, UTC</div>
+                <div class="tl-out"><code>{{.NowOut}}</code></div>
+            </div>
+            <p class="tl-note">The sample time is <code>{{.Reference}}</code>. Every part of it differs from the reference time, so each part of the layout shows what it does. Below, <code>␣</code> marks a space.</p>
+            <pre class="tl-code"><code>t.Format({{.Code}}){{with .Named}} // same as t.Format({{.}}){{end}}</code></pre>
+
+            <h2 class="tl-h2">How Go reads it</h2>
+            <ol class="tl-pieces" role="list">
+                {{range .Pieces}}<li class="tl-piece{{if not .Kind}} tl-literal{{end}}"{{with .Meaning}} title="{{.}}"{{end}}>
+                    <code class="tl-in">{{.Text}}</code>
+                    <span class="tl-arrow" aria-hidden="true">&darr;</span>
+                    <code class="tl-printed">{{.Out}}</code>
+                    <span class="tl-kind">{{if .Kind}}{{.Kind}}{{else}}as is{{end}}</span>
+                </li>
+                {{end}}
+            </ol>
+            {{if .Hints}}
+            <ul class="tl-hints">
+                {{range .Hints}}<li>{{.}}</li>
+                {{end}}
+            </ul>
+            {{end}}
+
+            {{if .Value}}
+            <h2 class="tl-h2">Parsing the value</h2>
+            <pre class="tl-code"><code>t, err := time.Parse({{.Code}}, {{printf "%q" .Value}})</code></pre>
+            {{if .ParseErr}}
+            <p class="tl-message">{{.ParseErr}}</p>
+            {{else}}
+            <div class="tl-out-row">
+                <div class="tl-out-label">t</div>
+                <div class="tl-out"><code>{{.Parsed}}</code></div>
+            </div>
+            <div class="tl-out-row">
+                <div class="tl-out-label">RFC 3339</div>
+                <div class="tl-out"><code>{{.ParsedRFC}}</code></div>
+            </div>
+            <p class="tl-note">A part the layout leaves out is zero, or one where zero is impossible: January 1 of year 0, midnight, UTC.</p>
+            {{end}}
+            {{end}}
+        </div>
+        {{end}}
+
+        <h2 class="tl-h2" id="tokens">Every token</h2>
+        <p class="tl-note">Go recognizes only these. Any other text is printed as it is, and must appear as it is when parsing. Examples are for the sample time.</p>
+        <div class="tl-table-wrap">
+            <table class="tl-table">
+                <thead><tr><th>token</th><th>meaning</th><th>prints</th></tr></thead>
+                {{range .Groups}}
+                <tbody>
+                    <tr class="tl-group"><th colspan="3" scope="rowgroup">{{.Kind}}</th></tr>
+                    {{range .Tokens}}<tr><td><code>{{.Text}}</code></td><td>{{.Meaning}}</td><td><code>{{.Out}}</code></td></tr>
+                    {{end}}
+                </tbody>
+                {{end}}
+            </table>
+        </div>
+        <p class="tl-note">Fractions of a second take any number of 0s or 9s after the point or comma. With 9s, trailing zeros are dropped, so <code>.999</code> prints nothing for a whole second.</p>
+
+        <h2 class="tl-h2" id="predefined">Predefined layouts</h2>
+        <p class="tl-note">The <code>time</code> package&rsquo;s constants. Click a name to load it into the form.</p>
+        <div class="tl-table-wrap">
+            <table class="tl-table">
+                <thead><tr><th>constant</th><th>layout</th><th>prints</th></tr></thead>
+                <tbody>
+                    {{range .Predefined}}<tr><td><a href="/time-layout?layout={{.Layout}}"><code>time.{{.Name}}</code></a></td><td><code>{{.Layout}}</code></td><td><code>{{.Out}}</code></td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="tl-credit">From <a href="/chapters/8">chapter 8</a>, where the clock server formats the time with <code>"15:04:05"</code>. <a href="https://pkg.go.dev/time#pkg-constants" rel="noopener">The time package&rsquo;s docs</a> &middot; <a href="https://github.com/opendroid/the-gpl/tree/master/timelayout" rel="noopener">Source code</a></p>
+    </section>
+</main>
+{{template "footer"}}
+</body>
+</html>

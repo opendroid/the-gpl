@@ -23,6 +23,12 @@ type FeedItem struct {
 // Each item's guid is its link plus its date, so a page can be announced again later.
 var feedItems = []FeedItem{
 	{
+		Title:       "Go time layouts, explained",
+		Path:        "/time-layout",
+		Description: "Type a Go time layout such as 2006-01-02 and see what time.Format prints, how Go reads each part of it, likely mistakes, and what time.Parse makes of a value. With every token and every predefined layout.",
+		Published:   feedTime(2026, time.December, 23, 1, 50),
+	},
+	{
 		Title:       "Key ideas for every chapter",
 		Path:        "/chapters",
 		Description: "Each chapter page now opens with seven key ideas: the chapter's main points in a sentence or two each, tagged with the book section, and linked to a drill or a change since the book where one covers the same point.",

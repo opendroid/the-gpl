@@ -33,6 +33,7 @@ var sitemapPaths = []string{
 	"/chapters/8",
 	"/chapters/9",
 	"/modern",
+	"/time-layout",
 	"/ask-page",
 	"/demos",
 	"/lis",
