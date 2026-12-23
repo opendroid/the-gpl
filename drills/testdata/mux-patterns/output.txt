@@ -1,0 +1,4 @@
+GET /         200 home
+GET /items/7  200 item 7
+POST /items/7 405 Method Not Allowed
+GET /about    404 404 page not found

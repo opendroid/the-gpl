@@ -101,6 +101,7 @@ func Test_codeBox_pages(t *testing.T) {
 	const button = `<button type="button" class="code-copy" aria-label="Copy the code" title="Copy the code" hidden>`
 	const shellButton = `<button type="button" class="code-copy" aria-label="Copy the commands" title="Copy the commands" hidden>`
 	const script = `navigator.clipboard.writeText(box.querySelector('code').textContent)`
+	counts := drillCounts(t)
 	for _, p := range chapterPages {
 		with := 0
 		for _, prog := range p.Programs {
@@ -113,21 +114,12 @@ func Test_codeBox_pages(t *testing.T) {
 		assert.Equal(t, with, strings.Count(body, `<span class="code-lang">shell</span>`), "chapter %d", p.Number)
 		assert.Contains(t, body, script, "chapter %d", p.Number)
 		assert.NotContains(t, body, "cp-shell", "chapter %d: no dark shell box", p.Number)
-	}
-	ds, err := drills.Load()
-	require.NoError(t, err)
-	for _, ch := range []int{5, 8, 9} {
-		n := 0
-		for _, d := range ds {
-			if d.Chapter == ch {
-				n++
-			}
+		n := counts[p.Number]
+		assert.Equal(t, n, strings.Count(body, button), "chapter %d: one button per drill", p.Number)
+		if n > 0 {
+			assert.Contains(t, body, `<span class="hl-k">package</span> <span class="hl-t">main</span>`)
+			assert.Contains(t, body, `btn.hidden = false;`)
 		}
-		body := serve(t, chapterHandler(ch), chapterPagePath(ch)).Body.String()
-		assert.Equal(t, n, strings.Count(body, button), "chapter %d: one button per drill", ch)
-		assert.Contains(t, body, `<span class="hl-k">package</span> <span class="hl-t">main</span>`)
-		assert.Contains(t, body, `btn.hidden = false;`)
-		assert.Contains(t, body, `navigator.clipboard.writeText(box.querySelector('code').textContent)`)
 	}
 	changes, err := modern.Changes()
 	require.NoError(t, err)

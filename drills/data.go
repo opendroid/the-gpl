@@ -6,6 +6,66 @@ package drills
 // `go test ./drills -update` to write the output files, then read them.
 var drills = []Drill{
 	{
+		ID: "range-index", Chapter: 1,
+		Title:    "Summing with range",
+		Question: "Both loops add up `prices`. What do the two lines print?",
+		Answer:   "`3`, then `60`. With one variable, `range` over a slice gives the index, not the element, so the first loop adds 0, 1 and 2. To get the elements, take the second variable and drop the index with `_`. The compiler can't catch this one: the index is an int, so adding it to `total` is legal whatever the slice holds.",
+	},
+	{
+		ID: "range-int", Chapter: 1,
+		Title:    "Ranging over an integer",
+		Question: "The first loop sets `n` to 10 on every pass; the second ranges over -2. What do the two lines print?",
+		Answer:   "`[0 1 2] 10`, then `0`. Since Go 1.22, `for i := range n` counts from 0 up to n-1. Like any `range` expression, `n` is evaluated once, before the first pass, so changing it inside the loop doesn't change how many passes there are. A count of zero or less runs the body zero times, and `for range n`, without a variable, just repeats the body n times.",
+	},
+	{
+		ID: "map-missing-key", Chapter: 1,
+		Title:    "Looking up a missing key",
+		Question: "`counts` starts empty, and `go` is counted twice. What do the three lines print?",
+		Answer:   "`2 0 1`, then `0 false 1`, then `1`. `counts[\"go\"]++` works on a missing key: the lookup gives the zero value, 0, and the increment stores 1. Reading a missing key returns 0 but stores nothing, unlike `operator[]` on a C++ map, so `len` stays 1. The two-value form tells a stored 0 from a missing key: `ok` is false. Deleting a key that isn't there does nothing.",
+	},
+	{
+		ID: "map-print-sorted", Chapter: 1,
+		Title:    "Printing a map",
+		Question: "The map literal lists `zig`, `go` and `rust`, in that order. What does the program print?",
+		Answer:   "`map[go:3 rust:2 zig:1]`, then `go 3`, `rust 2` and `zig 1`. `fmt` sorts a map's keys before printing it (since Go 1.12), so that line is the same on every run. A `range` over the map itself would not be: Go visits a map's keys in no fixed order, and varies it from run to run on purpose, so that no code comes to depend on one. To loop in order, sort the keys: `maps.Keys` returns an iterator over them, and `slices.Sorted` collects and sorts it (both Go 1.23).",
+	},
+	{
+		ID: "split-lines", Chapter: 1,
+		Title:    "Splitting text into lines",
+		Question: "The text has four lines, one of them blank, and ends with a newline. What do the three lines print?",
+		Answer:   "`Split` gives five strings: the blank line, and an empty string after the final newline, which a program counting lines would count as one more. `Fields` splits on any run of white space, so it drops the blank line, and it would also split a line with spaces in it into words. `strings.Lines` (Go 1.24) yields one string per line, each with its newline, and nothing after the final one. It returns an iterator, which `slices.Collect` turns into a slice.",
+	},
+	{
+		ID: "scanner-long-line", Chapter: 1,
+		Title:    "A line too long for the scanner",
+		Question: "The second line of `text` is 70,000 bytes long. What do the two lines print?",
+		Answer:   "`1 bufio.Scanner: token too long`, then `3 <nil>`. A `Scanner` reads each line into a buffer that it lets grow to 64 KB (`bufio.MaxScanTokenSize`). At a longer line, `Scan` returns false, just as it does at the end of the input, and only `Err` says why. A loop that never checks `Err` silently reads only part of its input. `Buffer` sets a larger limit, here 1 MB.",
+	},
+	{
+		ID: "printf-verbs", Chapter: 1,
+		Title:    "A wrong Printf verb",
+		Question: "The first three calls pass the wrong arguments for their format. What does the program print?",
+		Answer:   "`%!d(string=gopher)`, `gopher has %!d(MISSING)`, `gopher%!(EXTRA int=3)`, then `gopher \"gopher\" int`. `Printf` doesn't stop at a mismatch: it writes what went wrong into the output, with the verb and the value. `%v` prints any value in its default format, `%q` quotes a string and `%T` prints a value's type. `go vet` reports all three mistakes, and `go test` runs that check before the tests.",
+	},
+	{
+		ID: "read-twice", Chapter: 1,
+		Title:    "Reading a body twice",
+		Question: "`body` stands in for an HTTP response body. What do the two lines print?",
+		Answer:   "`\"hello\" <nil>`, then `\"\" <nil>`. A reader is a stream: `io.ReadAll` reads to the end and leaves the reader there, so the second call gets nothing. It returns no error either, because reaching the end is how `ReadAll` succeeds. A response body works the same way and can't be rewound, so read it once and keep the bytes.",
+	},
+	{
+		ID: "header-after-write", Chapter: 1,
+		Title:    "Setting the status after the body",
+		Question: "The handler writes its body, then sets a header and the status code. What does the program print?",
+		Answer:   "`200 \"\"`. The first write to a `ResponseWriter` sends the status line and the headers, with status 200 if none was set. A header set after that is too late, and a later `WriteHeader` is ignored; a real server also logs `superfluous response.WriteHeader call`. So set headers, then call `WriteHeader`, then write the body. `httptest.NewRecorder` records a response in memory, which tests a handler without starting a server.",
+	},
+	{
+		ID: "mux-patterns", Chapter: 1, Older: []string{"1.21"},
+		Title:    "Routing by method and path",
+		Question: "The mux has two patterns, and four requests go through it. What does each get with `go 1.21` in go.mod, and under the latest Go?",
+		Answer:   "Under the latest Go: `200 home`, `200 item 7`, `405 Method Not Allowed` and `404 404 page not found`. Since Go 1.22, a pattern can start with a method, `{id}` matches one path segment and `r.PathValue` returns it, and `{$}` matches the path `/` alone, where a plain `/` would match every path. A request with the wrong method gets 405. With `go 1.21`, all four get 404: the old mux takes these patterns literally, and reads the first as a host name, because it doesn't start with `/`. The go line decides, through the `httpmuxgo121` GODEBUG setting.",
+	},
+	{
 		ID: "error-is", Chapter: 5,
 		Title:    "Comparing a wrapped error",
 		Question: "`find` wraps `ErrNotFound` with `%w`. What do the three lines print?",
