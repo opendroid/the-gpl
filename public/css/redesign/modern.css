@@ -115,8 +115,59 @@
     line-height: 1.6;
     tab-size: 4;
 }
-.mc-code { background: var(--code-bg); color: var(--code-val); }
+.mc-code { background: var(--panel-alt); border: 1px solid var(--border); color: var(--ink); }
 .mc-code code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+/* Go source from highlightGo, in a box with a "go" label and a copy button
+   (code.gohtml). Contrast with --panel-alt, all above WCAG AA's 4.5:1:
+   keyword 6.5, string 5.1, number 4.9, function 6.4, type 5.2, comment 4.8. */
+.code-box { position: relative; margin-top: 14px; }
+.mc .code-box pre { margin-top: 0; }
+.code-box-strip pre { padding-top: 44px; }
+.code-bar {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+}
+.code-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+}
+.code-copy[hidden] { display: none; }
+.code-copy:hover { background: var(--hairline); border-color: var(--border); }
+.code-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.code-icon-done { display: none; }
+.code-copied .code-icon-copy { display: none; }
+.code-copied .code-icon-done { display: inline; color: var(--accent); }
+.code-copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.hl-k { color: #8a2bb8; }
+.hl-s { color: #2f7a1f; }
+.hl-n { color: #1b7a78; }
+.hl-f { color: #2456c0; }
+.hl-t { color: #a8510b; }
+.hl-c { color: #6b6f76; font-style: italic; }
 .mc-output { background: var(--panel-alt); border: 1px solid var(--border); color: var(--ink); }
 .mc-label + pre { margin-top: 0; }
 .mc-notes { display: inline-block; margin-top: 14px; font-size: 13px; }

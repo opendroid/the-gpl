@@ -173,6 +173,7 @@ type ChaptersPageData struct {
 type ChapterDrill struct {
 	drills.Drill
 	QuestionHTML, AnswerHTML template.HTML
+	Box                      CodeBox // Code, highlighted
 }
 
 // KeyIdeaView is a key idea as a chapter page shows it, with its text escaped
@@ -236,6 +237,7 @@ type AskPageData struct {
 type ModernChange struct {
 	modern.Change
 	TitleHTML, BeforeHTML, NowHTML template.HTML
+	Box                            CodeBox // Code, highlighted; zero when there is none
 }
 
 // ModernChapter is one book chapter on /modern and the changes filed under it.

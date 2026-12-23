@@ -484,6 +484,7 @@ func buildChapterPages(pages []chapterPage, changes []modern.Change, ds []drills
 					Drill:        d,
 					QuestionHTML: inlineCode(d.Question),
 					AnswerHTML:   inlineCode(d.Answer),
+					Box:          newCodeBox(d.Code),
 				})
 			}
 		}
