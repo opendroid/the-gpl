@@ -1,0 +1,3 @@
+true false
+3 int
+runtime error: comparing uncomparable type []int

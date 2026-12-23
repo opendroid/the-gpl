@@ -23,6 +23,12 @@ type FeedItem struct {
 // Each item's guid is its link plus its date, so a page can be announced again later.
 var feedItems = []FeedItem{
 	{
+		Title:       "Drills for chapter 7",
+		Path:        "/chapters/7",
+		Description: "Ten drills on interfaces: a Writer that writes less, a String method on a pointer, a flag given twice, interfaces that hold copies, comparing interface values, a nil error that isn't nil, sorting by two keys, http.Error without return, value and pointer error types with errors.AsType (Go 1.26), and the order of cases in a type switch. Every chapter now has ten drills.",
+		Published:   feedTime(2026, time.December, 23, 23, 55),
+	},
+	{
 		Title:       "Drills for chapter 6",
 		Path:        "/chapters/6",
 		Description: "Ten drills on methods: methods on a slice type, a generic method (Go 1.27), methods on a copy, a nil receiver, embedding that doesn't override, two embedded methods with one name, method values, method values in a loop, copying a set, and a getter that leaks.",
