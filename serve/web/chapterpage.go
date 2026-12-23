@@ -277,13 +277,13 @@ var chapterPages = []chapterPage{
 		Number:  6,
 		Summary: "Chapter 6 is about methods: declaring them on any named type, pointer and value receivers, embedding a struct to promote its methods, method values and expressions, and hiding fields to encapsulate a type. Its main example is a set of small integers stored as a bit vector. Since the book, types and their methods can be generic, Go 1.27 allows a method to have its own type parameters, and a set can hand out its members through an iterator.",
 		KeyIdeas: []KeyIdea{
-			{Section: "6.1", Text: "A method is a function with a receiver, and methods can be declared on most types defined in the same package, not only on structs. Since Go 1.18 generic types can have methods too.", Change: "generic-types"},
-			{Section: "6.2", Text: "A pointer receiver lets a method change its receiver and saves copying it. If any of a type's methods needs a pointer receiver, giving them all one keeps the type's method set consistent."},
-			{Section: "6.2.1", Text: "`nil` can be a valid receiver: a method called on a nil pointer still runs, and can treat nil as an empty value, as a nil slice or map is."},
-			{Section: "6.3", Text: "Embedding a type promotes its methods, so the outer type gains them. This is composition, not inheritance: a promoted method still receives the embedded value, not the outer one."},
-			{Section: "6.4", Text: "`p.Distance` without a call is a method value, bound to `p`; `Point.Distance` is a method expression, which takes the receiver as its first argument."},
-			{Section: "6.5", Text: "A set of small non-negative integers fits in a slice of words, one bit per number, which makes union and intersection loops of `|` and `&`. Since Go 1.23 such a set can hand out its members through an iterator.", Change: "bitset-iterator"},
-			{Section: "6.6", Text: "Go hides names at the package level: a lower-case field can't be seen outside its package. Hiding a type's fields lets it keep its invariants and change its representation without breaking its users."},
+			{Section: "6.1", Text: "A method is a function with a receiver, and methods can be declared on most types defined in the same package, not only on structs. Since Go 1.18 generic types can have methods too.", Change: "generic-types", Drill: "slice-methods"},
+			{Section: "6.2", Text: "A pointer receiver lets a method change its receiver and saves copying it. If any of a type's methods needs a pointer receiver, giving them all one keeps the type's method set consistent.", Drill: "receiver-copy"},
+			{Section: "6.2.1", Text: "`nil` can be a valid receiver: a method called on a nil pointer still runs, and can treat nil as an empty value, as a nil slice or map is.", Drill: "nil-receiver"},
+			{Section: "6.3", Text: "Embedding a type promotes its methods, so the outer type gains them. This is composition, not inheritance: a promoted method still receives the embedded value, not the outer one.", Drill: "embed-no-override"},
+			{Section: "6.4", Text: "`p.Distance` without a call is a method value, bound to `p`; `Point.Distance` is a method expression, which takes the receiver as its first argument.", Drill: "method-value"},
+			{Section: "6.5", Text: "A set of small non-negative integers fits in a slice of words, one bit per number, which makes union and intersection loops of `|` and `&`. Since Go 1.23 such a set can hand out its members through an iterator.", Change: "bitset-iterator", Drill: "set-copy"},
+			{Section: "6.6", Text: "Go hides names at the package level: a lower-case field can't be seen outside its package. Hiding a type's fields lets it keep its invariants and change its representation without breaking its users.", Drill: "getter-leak"},
 		},
 		Programs: []ChapterProgram{
 			{
