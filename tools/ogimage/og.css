@@ -1,0 +1,52 @@
+/* Shared style for the link-preview images: the site's light theme
+   (public/css/redesign/main.css) at 1200 × 630. */
+:root {
+    --bg: #f7f6f3;
+    --panel: #ffffff;
+    --ink: #1a1c22;
+    --muted: #6b6f76;
+    --border: #e6e4de;
+    --accent: #0d8a86;
+    --code-bg: #14161b;
+    --code-key: #5fb8b4;
+    --code-sep: #7a7f88;
+    --code-val: #c9ccd1;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --ui: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+html { font-variant-ligatures: none; }
+body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--ui);
+    border-top: 10px solid var(--accent);
+    padding: 58px 72px 0;
+    display: flex;
+    flex-direction: column;
+}
+.kicker { font-family: var(--mono); font-size: 26px; color: var(--accent); margin: 0 0 22px; }
+h1 { font-size: 62px; line-height: 1.08; letter-spacing: -0.015em; margin: 0; font-weight: 700; }
+.foot {
+    margin-top: auto;
+    padding: 26px 0 34px;
+    border-top: 1px solid var(--border);
+    font-size: 24px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+}
+.foot b { color: var(--ink); font-weight: 700; }
+.code {
+    background: var(--code-bg);
+    border-radius: 16px;
+    padding: 26px 32px;
+    font-family: var(--mono);
+    font-size: 27px;
+    line-height: 1.55;
+    color: var(--code-val);
+    white-space: pre;
+}
+.code .c { color: var(--code-sep); }
+.code .k { color: var(--code-key); }

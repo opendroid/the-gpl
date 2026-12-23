@@ -65,6 +65,7 @@ type DemoParam struct {
 
 // ImagesPageData defines data for templates
 type ImagesPageData struct {
+	Path                       string // the page's own path, such as "/lis"
 	Active, ImageName, Heading string
 	Tag, Description, Format   string
 	Params                     []DemoParam
@@ -96,6 +97,7 @@ const (
 
 // SVGPageData contains Active Page name and Data for the index page
 type SVGPageData struct {
+	Path         string // the page's own path, such as "/sinc"
 	Active       string
 	SVGImageName string
 	Heading      string
@@ -171,6 +173,7 @@ type ChaptersPageData struct {
 type ChapterDrill struct {
 	drills.Drill
 	QuestionHTML, AnswerHTML template.HTML
+	Box                      CodeBox // Code, highlighted
 }
 
 // KeyIdeaView is a key idea as a chapter page shows it, with its text escaped
@@ -234,6 +237,7 @@ type AskPageData struct {
 type ModernChange struct {
 	modern.Change
 	TitleHTML, BeforeHTML, NowHTML template.HTML
+	Box                            CodeBox // Code, highlighted; zero when there is none
 }
 
 // ModernChapter is one book chapter on /modern and the changes filed under it.

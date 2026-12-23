@@ -26,12 +26,17 @@ const templatesGlob = "public/templates/*.gohtml"
 // handler logs the error.
 var templates = template.New("")
 
+// templateFuncs are the functions the site's templates may call.
+var templateFuncs = template.FuncMap{
+	"meta": pageMeta,
+}
+
 // loadTemplates parses the templates matching glob, adds the search page, which
 // is built into the binary and uses their head, navigation and footer, and makes
 // them the ones the handlers render. On error it leaves the current templates in
 // place.
 func loadTemplates(glob string) error {
-	t, err := template.ParseGlob(glob)
+	t, err := template.New("site").Funcs(templateFuncs).ParseGlob(glob)
 	if err != nil {
 		return fmt.Errorf("parse templates %s: %w", glob, err)
 	}
@@ -135,13 +140,15 @@ func aboutHandler(w http.ResponseWriter, _ *http.Request) {
 	}
 }
 
-// imageHandler injects image template data in LisMandelPage
-func imageHandler(activePage, heading, imagePath string) http.HandlerFunc {
+// imageHandler injects image template data in LisMandelPage. path is the
+// page's own path, which it names as canonical.
+func imageHandler(path, activePage, heading, imagePath string) http.HandlerFunc {
 	meta := demoMeta[activePage]
 	return func(w http.ResponseWriter, r *http.Request) {
 		slog.Info("imageHandler", "path", r.URL.Path)
 		if err := templates.ExecuteTemplate(w, LisMandelPage,
 			&ImagesPageData{
+				Path:        path,
 				Active:      activePage,
 				ImageName:   imagePath,
 				Heading:     heading,
@@ -155,13 +162,15 @@ func imageHandler(activePage, heading, imagePath string) http.HandlerFunc {
 	}
 }
 
-// surfaceHandler injects surface template data in SurfacesPage
-func surfaceHandler(activePage, heading, svgPage string) http.HandlerFunc {
+// surfaceHandler injects surface template data in SurfacesPage. path is the
+// page's own path, which it names as canonical.
+func surfaceHandler(path, activePage, heading, svgPage string) http.HandlerFunc {
 	meta := demoMeta[activePage]
 	return func(w http.ResponseWriter, r *http.Request) {
 		slog.Info("surfaceHandler", "path", r.URL.Path)
 		// Execute the Surface template with appropriate data
 		if err := templates.ExecuteTemplate(w, SurfacesPage, &SVGPageData{
+			Path:         path,
 			Active:       activePage,
 			SVGImageName: svgPage,
 			Heading:      heading,

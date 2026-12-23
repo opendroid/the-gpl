@@ -27,7 +27,7 @@ func Test_modernHandler(t *testing.T) {
 		assert.Contains(t, body, `href="`+c.NotesURL()+`"`)
 	}
 	assert.Contains(t, body, `class="nav-pill active" href="/modern"`)
-	assert.Contains(t, body, "func (s *Stack[T]) MapTo[U any](f func(T) U) []U {")
+	assert.Contains(t, hlSpan.ReplaceAllString(body, ""), "func (s *Stack[T]) MapTo[U any](f func(T) U) []U {", "code, as text")
 	assert.Contains(t, body, "<code>x &lt;&lt; uint(n)</code>", "inline code in the prose")
 	assert.Contains(t, body, `<a href="https://go.dev/doc/go1.27" rel="noopener">Go 1.27</a>`, "by-release index")
 }

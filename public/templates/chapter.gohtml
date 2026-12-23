@@ -2,9 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Chapter {{.Number}}, {{.Title}}, in modern Go — The GPL</title>
-    <meta name="description" content="A companion to chapter {{.Number}} of The Go Programming Language, {{.Title}}: {{len .Changes}} changes in Go since the book{{with .Drills}}, {{len .}} drills with checked output{{end}}, and programs from the repo to run.">
-    {{template "head"}}
+    {{template "head" (meta .Path (printf "Chapter %d, %s, in modern Go — The GPL" .Number .Title) .Description)}}
     <link rel="stylesheet" href="/public/css/redesign/modern.css">
     <link rel="stylesheet" href="/public/css/redesign/chapter.css">
 </head>
@@ -67,7 +65,7 @@
             <article class="mc cp-drill" id="drill-{{.ID}}">
                 <h3 class="mc-title"><a href="#drill-{{.ID}}">{{.Title}}</a> <span class="badge badge-tag cp-done-mark">done</span></h3>
                 <p class="cp-drill-q">{{.QuestionHTML}}</p>
-                <pre class="mc-code"><code>{{.Code}}</code></pre>
+                {{template "gocode" .Box}}
                 <div class="cp-run" hidden>
                     <button type="button" class="btn btn-dark cp-run-btn">Run</button>
                     {{if gt (len .Runs) 1}}<label class="cp-run-go">with <select class="cp-run-pick" aria-label="Go version in go.mod">{{range .Runs}}
@@ -111,12 +109,15 @@
                     var bar = drill.querySelector('.cp-run');
                     if (!bar || !window.fetch) return;
                     var code = drill.querySelector('.mc-code code');
-                    var original = code.textContent;
+                    // The page's highlighted code, put back by Reset. Editing shows
+                    // plain text: the colors come from the server and can't follow edits.
+                    var original = code.innerHTML;
                     var run = bar.querySelector('.cp-run-btn'), edit = bar.querySelector('.cp-edit-btn'),
                         reset = bar.querySelector('.cp-reset-btn'), pick = bar.querySelector('.cp-run-pick');
                     var result = drill.querySelector('.cp-run-result'), out = result.querySelector('.cp-run-out');
                     bar.hidden = false;
                     edit.addEventListener('click', function () {
+                        code.textContent = code.textContent;
                         try { code.contentEditable = 'plaintext-only'; } catch (e) { code.contentEditable = 'true'; }
                         code.spellcheck = false;
                         code.parentNode.classList.add('cp-editing');
@@ -125,7 +126,7 @@
                         reset.hidden = false;
                     });
                     reset.addEventListener('click', function () {
-                        code.textContent = original;
+                        code.innerHTML = original;
                         code.contentEditable = 'false';
                         code.parentNode.classList.remove('cp-editing');
                         reset.hidden = true;
@@ -241,5 +242,6 @@
     </section>
 </main>
 {{template "footer"}}
+{{template "copycode"}}
 </body>
 </html>

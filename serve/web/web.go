@@ -90,14 +90,14 @@ func init() {
 	})
 	handlers["/counter"] = counter // "/incr" - increments a page counter, protected by mutex
 	// Serve SVGs templates
-	handlers[sincPath.String()] = surfaceHandler(Sinc.String(), SincSurfaceHeading, sincSVGImagePath)
-	handlers[sqPath.String()] = surfaceHandler(Square.String(), SquareSurfaceHeading, sqSVGImagePath)
-	handlers[eggPath.String()] = surfaceHandler(Egg.String(), EggSurfaceHeading, eggSVGImagePath)
-	handlers[valleyPath.String()] = surfaceHandler(Valley.String(), ValleySurfaceHeading, valleySVGImagePath)
+	handlers[sincPath.String()] = surfaceHandler(sincPath.String(), Sinc.String(), SincSurfaceHeading, sincSVGImagePath)
+	handlers[sqPath.String()] = surfaceHandler(sqPath.String(), Square.String(), SquareSurfaceHeading, sqSVGImagePath)
+	handlers[eggPath.String()] = surfaceHandler(eggPath.String(), Egg.String(), EggSurfaceHeading, eggSVGImagePath)
+	handlers[valleyPath.String()] = surfaceHandler(valleyPath.String(), Valley.String(), ValleySurfaceHeading, valleySVGImagePath)
 	// Serve dynamic image templates
-	handlers[lisPath.String()] = imageHandler(Lis.String(), LisImageHanding, lisImagePath)
-	handlers[mandelPath.String()] = imageHandler(Mandel.String(), MandelImageHanding, mandelImagePath)
-	handlers[mandelBWPath.String()] = imageHandler(MandelBW.String(), MandelBWImageHanding, mandelBWImagePath)
+	handlers[lisPath.String()] = imageHandler(lisPath.String(), Lis.String(), LisImageHanding, lisImagePath)
+	handlers[mandelPath.String()] = imageHandler(mandelPath.String(), Mandel.String(), MandelImageHanding, mandelImagePath)
+	handlers[mandelBWPath.String()] = imageHandler(mandelBWPath.String(), MandelBW.String(), MandelBWImageHanding, mandelBWImagePath)
 	// Serve dynamic SVG Images
 	handlers[valleySVGImagePath] = gzipSVG(chapter3.ValleyHandlerSVG)
 	handlers[sincSVGImagePath] = gzipSVG(chapter3.SincSVG)
