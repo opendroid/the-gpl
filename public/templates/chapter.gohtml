@@ -79,7 +79,7 @@
                     <div class="mc-label">Output from the Go Playground</div>
                     <pre class="mc-output cp-run-out" aria-live="polite"></pre>
                 </div>
-                <details class="cp-answer">
+                <details class="cp-answer" data-drill="{{.ID}}">
                     <summary>Show the answer</summary>
                     {{range .Runs}}
                     <div class="mc-label">Output with go {{.Go}} in go.mod{{if .Latest}} (latest){{end}}</div>
@@ -147,6 +147,15 @@
                     });
                 });
             })();
+                // Report each drill whose answer is opened, once per page view:
+                // only the drill's id, no cookie. See serve/web/drilldone.go.
+                document.querySelectorAll('details.cp-answer').forEach(function (d) {
+                    d.addEventListener('toggle', function () {
+                        if (!d.open || d.dataset.sent || !navigator.sendBeacon) return;
+                        d.dataset.sent = '1';
+                        navigator.sendBeacon('/drill/done?id=' + encodeURIComponent(d.dataset.drill));
+                    });
+                });
             </script>
         </section>
         {{end}}

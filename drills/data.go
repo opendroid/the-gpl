@@ -51,7 +51,7 @@ var drills = []Drill{
 		ID: "named-result-defer", Chapter: 5,
 		Title:    "A deferred function changes the result",
 		Question: "Both functions return 21, and a deferred function then doubles `n`. What does it print?",
-		Answer:   "`42 21`. In `named`, `return 21` sets the named result `n` to 21, then the deferred function doubles it, and the caller gets `n` as it is at the end: 42. In `unnamed`, `return n` copies 21 into the unnamed result before the deferred function runs; doubling the local `n` afterwards changes nothing the caller sees. Named results are how a deferred function changes what a function returns, as the next drill does with an error.",
+		Answer:   "`42 21`. In `named`, `return 21` sets the named result `n` to 21, then the deferred function doubles it, and the caller gets `n` as it is at the end: 42. In `unnamed`, `return n` copies 21 into the unnamed result before the deferred function runs; doubling the local `n` afterwards changes nothing the caller sees. Named results are how a deferred function changes what a function returns, as the drill \"Turning a panic into an error\" does.",
 	},
 	{
 		ID: "recover-error", Chapter: 5,
@@ -63,7 +63,7 @@ var drills = []Drill{
 		ID: "panic-nil", Chapter: 5, Older: []string{"1.20"},
 		Title:    "Recovering from panic(nil)",
 		Question: "The first function returns normally; the second panics with `nil`. What does `try` print with `go 1.20` in go.mod, and under the latest Go?",
-		Answer:   "With `go 1.20`, both lines say `recovered <nil> (<nil>)`: `recover` returns nil both when nothing panicked and for `panic(nil)`, so code that checks `recover() != nil` takes that panic for a normal return. Since Go 1.21, `panic(nil)` panics with a `*runtime.PanicNilError` instead, a runtime error the second line shows. The go line decides: a module that says `go 1.20` or older keeps the old behavior through the `panicnil` GODEBUG setting.",
+		Answer:   "With `go 1.20`, both lines say `recovered <nil> (<nil>)`: `recover` returns nil both when nothing panicked and for `panic(nil)`, so code that checks `recover() != nil` takes that panic for a normal return. Since Go 1.21, `panic(nil)` panics with a `*runtime.PanicNilError` instead, a runtime error, which the second line shows. The go line decides: a module that says `go 1.20` or older keeps the old behavior through the `panicnil` GODEBUG setting.",
 	},
 	{
 		ID: "closed-channel", Chapter: 8,
@@ -87,7 +87,7 @@ var drills = []Drill{
 		ID: "leaked-senders", Chapter: 8,
 		Title:    "Goroutines that never finish",
 		Question: "`first` asks three goroutines for a reply and returns the first one. How many goroutines are left a moment later, with a buffered channel and then with an unbuffered one?",
-		Answer:   "1, then 3. With room for three replies, the two slower goroutines send into the buffer and exit, leaving only `main`. With an unbuffered channel, a send waits for a receiver, and `first` receives only once, so the two slower goroutines wait forever. They are leaked: they keep their memory, and nothing will ever end them. A buffer as big as the number of senders prevents it, as does a context that tells them to give up.",
+		Answer:   "1, then 3. With room for three replies, the two slower goroutines send into the buffer and exit, leaving only `main`. With an unbuffered channel, a send waits for a receiver, and `first` receives only once, so the two slower goroutines wait forever. They are leaked: they keep their memory, and nothing ends them while the program runs. A buffer as big as the number of senders prevents it, as does a context that tells them to give up.",
 	},
 	{
 		ID: "waitgroup-go", Chapter: 8,
@@ -135,7 +135,7 @@ var drills = []Drill{
 		ID: "atomic-counter", Chapter: 9,
 		Title:    "Counting from many goroutines",
 		Question: "Fifty goroutines each add 1 a thousand times. What does it print, and what if `hits` were a plain `int64` incremented with `hits++`?",
-		Answer:   "`50000`. `Add` reads, adds and writes in one step that no other goroutine can split, so no increment is lost. On a plain integer, `hits++` is three steps: two goroutines can read the same value and both write back one more, losing an increment. The total would come out short, by a different amount on each run, and the race detector would report it. The typed atomics from Go 1.19, such as `atomic.Int64`, can be used only through their methods, so no plain read or write slips in by accident.",
+		Answer:   "`50000`. `Add` reads, adds and writes in one step that no other goroutine can split, so no increment is lost. On a plain integer, `hits++` is three steps: two goroutines can read the same value and both write back one more, losing an increment. The total can come out short, by a different amount from run to run, yet some runs still print 50000, so a right-looking total proves nothing. The race detector reports the race either way. The typed atomics from Go 1.19, such as `atomic.Int64`, can be used only through their methods, so no plain read or write slips in by accident.",
 	},
 	{
 		ID: "mutex-value-receiver", Chapter: 9,

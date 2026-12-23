@@ -110,6 +110,8 @@ func init() {
 		handlers[chapterPagePath(p.Number)] = chapterHandler(p.Number)
 	}
 	handlers["/modern"] = modernHandler
+	handlers[timeLayoutPath] = timeLayoutHandler(time.Now)
+	handlers[drillDonePath] = drillDoneHandler(newDrillLimiter())
 	handlers["/ask-page"] = askPageHandler
 
 	// AI tutor

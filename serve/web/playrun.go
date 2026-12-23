@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -240,15 +239,6 @@ func (p *playRun) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func writePlayError(w http.ResponseWriter, status int, msg string) {
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(playRunResponse{Error: msg})
-}
-
-// sameOrigin reports whether r was sent by a page on the host it was sent to.
-// Browsers send Origin with every POST, so a page on another site can't run
-// programs through this one. It is not a lock against scripts, which can send
-// any Origin; the rate limits and the daily cap are what bound them.
-func sameOrigin(r *http.Request) bool {
-	u, err := url.Parse(r.Header.Get("Origin"))
-	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" && u.Host == r.Host
 }
 
 // mergeEvents joins consecutive events written to the same stream. The
