@@ -1,18 +1,11 @@
 package web
 
-// This file holds the static data shown on the home page and the /demos
+// This file holds the demo cards shown on the home page and the /demos
 // gallery, plus per-demo metadata for the demo-detail pages. It mirrors the
 // pattern in socialcarddata.go: package-level vars, no logic.
 
-// homeStats are the three headline numbers on the landing page.
-var homeStats = []Stat{
-	{Num: "9", Label: "book chapters, rebuilt as code"},
-	{Num: "5", Label: "live server-rendered demos"},
-	{Num: "Go", Label: "one language, front to back"},
-}
-
-// demoCards are the five live demos shown in the home strip and the /demos
-// gallery. Previews point at real rendered assets: the Lissajous GIF and the
+// demoCards are the five live demos shown in the /demos gallery; the home page
+// shows the first homeDemos of them. Previews point at real rendered assets: the Lissajous GIF and the
 // live SVG surface endpoints (all served by existing handlers). The Mandelbrot
 // pages are reachable and restyled but intentionally not listed here.
 var demoCards = []DemoCard{

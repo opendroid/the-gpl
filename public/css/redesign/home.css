@@ -22,8 +22,7 @@
 }
 .stat-label { font-size: 14px; color: var(--muted); margin-top: 6px; }
 
-.home-demos-section { padding-top: clamp(32px, 5vw, 56px); padding-bottom: clamp(32px, 5vw, 56px); }
-.home-demos-head {
+.home-section-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -31,6 +30,38 @@
     gap: 12px;
     margin-bottom: 22px;
 }
-.home-demos-viewall { font-family: var(--mono); font-size: 13px; color: var(--accent); }
+.home-viewall { font-family: var(--mono); font-size: 13px; color: var(--accent); }
 
+/* start here: the three ways in */
+.home-start-section { padding-top: clamp(32px, 5vw, 56px); }
+.home-start-section h2 { margin-bottom: 22px; }
+.home-start {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+.home-start-card { display: block; padding: 22px; color: inherit; transition: border-color 0.15s; }
+.home-start-card:hover { color: inherit; border-color: var(--accent); }
+.home-start-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.home-start-card h3 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.home-start-card p { margin-top: 10px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+
+/* recent updates, from the RSS feed's items */
+.home-updates-section { padding-top: clamp(32px, 5vw, 56px); }
+.home-updates { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.home-updates li {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    align-items: baseline;
+    gap: 4px 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+}
+.home-updates time { font-family: var(--mono); font-size: 13px; color: var(--faint); }
+.home-updates a { font-size: 16px; }
+@media (max-width: 560px) {
+    .home-updates li { grid-template-columns: 1fr; }
+}
+
+.home-demos-section { padding-top: clamp(32px, 5vw, 56px); padding-bottom: clamp(32px, 5vw, 56px); }
 .demo-grid-home { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
