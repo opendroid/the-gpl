@@ -148,13 +148,13 @@ var chapterPages = []chapterPage{
 		Number:  3,
 		Summary: "Chapter 3 covers Go's basic types: integers and overflow, floating point, complex numbers, booleans, strings and UTF-8, the `strings`, `bytes`, `strconv` and `unicode` packages, and constants with `iota`. Its examples draw a 3-D surface as SVG and the Mandelbrot set as a PNG. Since the book, number literals can be written in binary, in `0o` octal and with `_` separators, shift counts may be signed, `strings.Builder` builds strings, and `strings.Cut` splits one at a separator.",
 		KeyIdeas: []KeyIdea{
-			{Section: "3.1", Text: "Integer arithmetic wraps on overflow without an error: an `int8` holding 127, plus 1, is -128. Since Go 1.13 number literals can be written in binary, as `0o` octal, and with `_` between digits.", Change: "number-literals"},
-			{Section: "3.1", Text: "Go converts between numeric types only when told to, even from `int32` to `int64`, and converting to a smaller integer type keeps the low bits. Since Go 1.13 a shift count can be a signed integer; a negative one panics.", Change: "signed-shift"},
-			{Section: "3.2", Text: "Floating point follows IEEE 754: a division by zero at run time gives `+Inf`, `-Inf` or `NaN` instead of panicking, and `NaN` is not equal even to itself, so test for it with `math.IsNaN`."},
-			{Section: "3.5.3", Text: "A string is an immutable sequence of bytes, usually UTF-8 text. `len` counts bytes and indexing gives a byte, while `range` steps through runes, decoding the UTF-8 as it goes."},
+			{Section: "3.1", Text: "Integer arithmetic wraps on overflow without an error: an `int8` holding 127, plus 1, is -128. Since Go 1.13 number literals can be written in binary, as `0o` octal, and with `_` between digits.", Change: "number-literals", Drill: "int-wrap"},
+			{Section: "3.1", Text: "Go converts between numeric types only when told to, even from `int32` to `int64`, and converting to a smaller integer type keeps the low bits. Since Go 1.13 a shift count can be a signed integer; a negative one panics.", Change: "signed-shift", Drill: "narrow-convert"},
+			{Section: "3.2", Text: "Floating point follows IEEE 754: a division by zero at run time gives `+Inf`, `-Inf` or `NaN` instead of panicking, and `NaN` is not equal even to itself, so test for it with `math.IsNaN`.", Drill: "nan-keys"},
+			{Section: "3.5.3", Text: "A string is an immutable sequence of bytes, usually UTF-8 text. `len` counts bytes and indexing gives a byte, while `range` steps through runes, decoding the UTF-8 as it goes.", Drill: "string-len"},
 			{Section: "3.5.4", Text: "Building a string with `+=` in a loop copies it every time. A `strings.Builder` (Go 1.10) or a `bytes.Buffer` grows one buffer instead, and `strings.Cut` (Go 1.18) splits a string at a separator in one call.", Change: "strings-builder"},
-			{Section: "3.6.1", Text: "`iota` numbers a list of constants, starting at 0 and rising by one each line, which makes enumerations easy to write, and powers too, such as `1 << (10 * iota)`."},
-			{Section: "3.6.2", Text: "An untyped constant has more precision than any machine type and takes the type its use needs, so `math.Pi` works with any float type, and a constant too big for any type can still appear in an expression whose result fits."},
+			{Section: "3.6.1", Text: "`iota` numbers a list of constants, starting at 0 and rising by one each line, which makes enumerations easy to write, and powers too, such as `1 << (10 * iota)`.", Drill: "iota-skip"},
+			{Section: "3.6.2", Text: "An untyped constant has more precision than any machine type and takes the type its use needs, so `math.Pi` works with any float type, and a constant too big for any type can still appear in an expression whose result fits.", Drill: "tenths"},
 		},
 		Programs: []ChapterProgram{
 			{
