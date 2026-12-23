@@ -93,12 +93,27 @@ func (c celsius) String() string { return string(rune(c)) + fmt.Sprint(len(x), '
 	assert.NotContains(t, got, `hl-t">atomic`, "a package qualifier stays plain")
 }
 
-// Test_codeBox_pages checks that each drill and each /modern example is shown
-// highlighted, with a copy button that stays hidden until the script finds
-// the Clipboard API.
+// Test_codeBox_pages checks that each drill, /modern example and /time-layout
+// line is shown highlighted, and each list of commands as shell, each with a
+// copy button that stays hidden until the script finds the Clipboard API.
 func Test_codeBox_pages(t *testing.T) {
 	withRealTemplates(t)
 	const button = `<button type="button" class="code-copy" aria-label="Copy the code" title="Copy the code" hidden>`
+	const shellButton = `<button type="button" class="code-copy" aria-label="Copy the commands" title="Copy the commands" hidden>`
+	const script = `navigator.clipboard.writeText(box.querySelector('code').textContent)`
+	for _, p := range chapterPages {
+		with := 0
+		for _, prog := range p.Programs {
+			if len(prog.Commands) > 0 {
+				with++
+			}
+		}
+		body := serve(t, chapterHandler(p.Number), chapterPagePath(p.Number)).Body.String()
+		assert.Equal(t, with, strings.Count(body, shellButton), "chapter %d: one button per program with commands", p.Number)
+		assert.Equal(t, with, strings.Count(body, `<span class="code-lang">shell</span>`), "chapter %d", p.Number)
+		assert.Contains(t, body, script, "chapter %d", p.Number)
+		assert.NotContains(t, body, "cp-shell", "chapter %d: no dark shell box", p.Number)
+	}
 	ds, err := drills.Load()
 	require.NoError(t, err)
 	for _, ch := range []int{5, 8, 9} {
@@ -111,22 +126,34 @@ func Test_codeBox_pages(t *testing.T) {
 		body := serve(t, chapterHandler(ch), chapterPagePath(ch)).Body.String()
 		assert.Equal(t, n, strings.Count(body, button), "chapter %d: one button per drill", ch)
 		assert.Contains(t, body, `<span class="hl-k">package</span> <span class="hl-t">main</span>`)
-		assert.NotContains(t, body, "code-box-strip")
 		assert.Contains(t, body, `btn.hidden = false;`)
 		assert.Contains(t, body, `navigator.clipboard.writeText(box.querySelector('code').textContent)`)
 	}
 	changes, err := modern.Changes()
 	require.NoError(t, err)
-	n := 0
+	n, shells := 0, 0
 	for _, c := range changes {
 		if c.Code != "" {
 			n++
 		}
+		if c.Shell != "" {
+			shells++
+		}
 	}
+	require.Positive(t, shells)
 	body := serve(t, modernHandler, "/modern").Body.String()
 	assert.Equal(t, n, strings.Count(body, button))
-	assert.Equal(t, n, strings.Count(body, `<div class="code-box">`)+strings.Count(body, `<div class="code-box code-box-strip">`))
+	assert.Equal(t, shells, strings.Count(body, shellButton))
+	assert.Equal(t, n+shells, strings.Count(body, `<div class="code-box">`)+strings.Count(body, `<div class="code-box code-box-strip">`))
 	assert.Contains(t, body, `class="hl-k">func</span>`)
+	assert.NotContains(t, body, "mc-shell")
+
+	_, _, body = getLayout(t, layoutQuery("2006-01-02", "2026-03-07"))
+	assert.Equal(t, 2, strings.Count(body, button), "/time-layout: the Format and Parse lines")
+	assert.Contains(t, body, script)
+	assert.NotContains(t, body, "tl-code")
+	_, _, body = getLayout(t, layoutQuery("2006-01-02", ""))
+	assert.Equal(t, 1, strings.Count(body, button), "/time-layout: no Parse line without a value")
 }
 
 // Test_newCodeBox checks when the label and button get a strip of their own.
@@ -144,10 +171,45 @@ func Test_newCodeBox(t *testing.T) {
 		b := newCodeBox(tc.src)
 		assert.Equal(t, tc.strip, b.Strip, "%q", tc.src)
 		assert.Equal(t, highlightGo(tc.src), b.HTML)
+		assert.Equal(t, "go", b.Lang)
 	}
 	ds, err := drills.Load()
 	require.NoError(t, err)
 	for _, d := range ds {
 		assert.False(t, newCodeBox(d.Code).Strip, "drill %s: the label sits beside its first line", d.ID)
+	}
+}
+
+// Test_newShellBox checks that commands are escaped, not highlighted, and come
+// back exactly, and that the longer "shell" label leaves less room beside them.
+func Test_newShellBox(t *testing.T) {
+	src := "printf 'a<b>&c\\n' | the-gpl dup\nthe-gpl dup \"x y\" > out.txt"
+	b := newShellBox(src)
+	assert.Equal(t, "shell", b.Lang)
+	assert.NotContains(t, string(b.HTML), "hl-")
+	assert.Equal(t, src, plainText(t, string(b.HTML)))
+
+	assert.False(t, newShellBox("the-gpl du --vv").Strip) // 15 columns: room for 18, less 3 for "shell"
+	assert.True(t, newShellBox("the-gpl du --vvv").Strip) // 16 columns
+	assert.False(t, newCodeBox("the-gpl du --vvv").Strip)
+
+	var all []string
+	for _, p := range chapterPages {
+		for _, prog := range p.Programs {
+			if len(prog.Commands) > 0 {
+				all = append(all, strings.Join(prog.Commands, "\n"))
+			}
+		}
+	}
+	changes, err := modern.Changes()
+	require.NoError(t, err)
+	for _, c := range changes {
+		if c.Shell != "" {
+			all = append(all, c.Shell)
+		}
+	}
+	require.Greater(t, len(all), 10)
+	for _, s := range all {
+		assert.Equal(t, s, plainText(t, string(newShellBox(s).HTML)))
 	}
 }

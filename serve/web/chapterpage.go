@@ -504,11 +504,15 @@ func buildChapterPages(pages []chapterPage, changes []modern.Change, ds []drills
 		}
 		for _, prog := range p.Programs {
 			data.HasCommands = data.HasCommands || len(prog.Commands) > 0
-			data.Programs = append(data.Programs, ChapterProgramView{
+			v := ChapterProgramView{
 				ChapterProgram: prog,
 				WhatHTML:       inlineCode(prog.What),
 				SourceURL:      sourceURL(prog.Source),
-			})
+			}
+			if len(prog.Commands) > 0 {
+				v.Shell = newShellBox(strings.Join(prog.Commands, "\n"))
+			}
+			data.Programs = append(data.Programs, v)
 		}
 		ch := strconv.Itoa(p.Number)
 		for _, q := range chapterPrompts[ch] {

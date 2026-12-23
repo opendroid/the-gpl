@@ -99,6 +99,11 @@ func explainLayout(data *TimeLayoutPageData, now time.Time) {
 			break
 		}
 	}
+	format := "t.Format(" + data.Code + ")"
+	if data.Named != "" {
+		format += " // same as t.Format(" + data.Named + ")"
+	}
+	data.FormatBox = newCodeBox(format)
 	pieces := timelayout.Split(layout)
 	for _, p := range pieces {
 		data.Pieces = append(data.Pieces, TimeLayoutPiece{
@@ -114,6 +119,7 @@ func explainLayout(data *TimeLayoutPageData, now time.Time) {
 	if data.Value == "" {
 		return
 	}
+	data.ParseBox = newCodeBox("t, err := time.Parse(" + data.Code + ", " + strconv.Quote(data.Value) + ")")
 	t, err := time.Parse(layout, data.Value)
 	if err != nil {
 		data.ParseErr = err.Error()

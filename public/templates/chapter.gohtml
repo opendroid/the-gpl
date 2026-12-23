@@ -65,7 +65,7 @@
             <article class="mc cp-drill" id="drill-{{.ID}}">
                 <h3 class="mc-title"><a href="#drill-{{.ID}}">{{.Title}}</a> <span class="badge badge-tag cp-done-mark">done</span></h3>
                 <p class="cp-drill-q">{{.QuestionHTML}}</p>
-                {{template "gocode" .Box}}
+                {{template "codebox" .Box}}
                 <div class="cp-run" hidden>
                     <button type="button" class="btn btn-dark cp-run-btn">Run</button>
                     {{if gt (len .Runs) 1}}<label class="cp-run-go">with <select class="cp-run-pick" aria-label="Go version in go.mod">{{range .Runs}}
@@ -214,8 +214,7 @@
                     <p>{{.WhatHTML}}</p>
                     <a class="cp-source" href="{{.SourceURL}}" rel="noopener">{{.Source}}</a>{{with .Demo}}
                     <a class="cp-source cp-demo" href="{{.}}">See it running on this site</a>{{end}}
-                    {{with .Commands}}<pre class="cp-shell">{{range .}}{{.}}
-{{end}}</pre>{{end}}
+                    {{if .Commands}}{{template "codebox" .Shell}}{{end}}
                 </li>
                 {{end}}
             </ul>
