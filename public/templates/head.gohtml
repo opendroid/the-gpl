@@ -1,5 +1,23 @@
-{{/*Common wrapper for the head" tag*/}}
+{{/* The shared part of every page's <head>. Indexed pages pass a PageMeta
+     (the "meta" func) and get their title, description, canonical link and
+     link-preview tags here, all from the same values. Pages that are not
+     indexed (/post, /index, /search) pass nothing and write their own title. */}}
 {{define "head"}}
+{{- with . -}}
+    <title>{{.Title}}</title>
+    <meta name="description" content="{{.Description}}">
+    <link rel="canonical" href="{{.URL}}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="The GPL">
+    <meta property="og:title" content="{{.PreviewTitle}}">
+    <meta property="og:description" content="{{.Description}}">
+    <meta property="og:url" content="{{.URL}}">
+    <meta property="og:image" content="{{.Preview.URL}}">
+    <meta property="og:image:width" content="{{.Preview.Width}}">
+    <meta property="og:image:height" content="{{.Preview.Height}}">
+    <meta property="og:image:alt" content="{{.Preview.Alt}}">
+    <meta name="twitter:card" content="summary_large_image">
+{{- end}}
     <link rel="icon" type="image/png" sizes="16x16" href="/public/images/icons/favicon-16x16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/public/images/icons/favicon-32x32.png">
     <link rel="stylesheet" href="/public/css/redesign/main.css">

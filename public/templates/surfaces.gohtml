@@ -2,8 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{{.Heading}} — The GPL</title>
-    {{template "head"}}
+    {{template "head" (meta .Path (printf "%s — The GPL" .Heading) .Description)}}
     <link rel="stylesheet" href="/public/css/redesign/demos.css">
 </head>
 <body>

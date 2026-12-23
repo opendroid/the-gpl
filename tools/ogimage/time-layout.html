@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>the-gpl.com/time-layout preview image</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=block">
+    <link rel="stylesheet" href="og.css">
+    <style>
+        /* The rows are timelayout.Sample formatted with each layout, and the
+           first row's note is the tool's own hint for yyyy, as of Go 1.27.5. */
+        .rows {
+            margin-top: 40px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 8px 32px;
+            font-family: var(--mono);
+            font-size: 30px;
+        }
+        .row { display: grid; grid-template-columns: 110px 270px 60px 1fr; align-items: baseline; padding: 20px 0; }
+        .row + .row { border-top: 1px solid var(--border); }
+        .label { font-size: 20px; color: var(--muted); }
+        .arrow { color: var(--muted); }
+        .out { font-weight: 700; }
+        .note { grid-column: 2 / 5; font-family: var(--ui); font-size: 23px; color: var(--accent); margin-top: 10px; }
+        .note code { font-family: var(--mono); font-size: 22px; }
+    </style>
+</head>
+<body>
+<p class="kicker">the-gpl.com/time-layout</p>
+<h1>Go time layouts, explained</h1>
+<div class="rows">
+    <div class="row">
+        <span class="label">layout</span><span>yyyy-MM-dd</span><span class="arrow">→</span><span class="out">yyyy-MM-dd</span>
+        <span class="note"><code>yyyy</code> is printed as it is. For the year, four digits, write <code>2006</code>.</span>
+    </div>
+    <div class="row">
+        <span class="label">layout</span><span>2006-01-02</span><span class="arrow">→</span><span class="out">2026-03-07</span>
+    </div>
+</div>
+<div class="foot"><span>Format, parse and explain any layout · every token and predefined layout</span><b>The GPL</b></div>
+</body>
+</html>

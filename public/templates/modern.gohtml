@@ -2,9 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Modern Go: what changed since the book (Go {{.BookGo}} → {{.LatestGo}}) — The GPL</title>
-    <meta name="description" content="{{.Count}} changes to Go since The Go Programming Language (Go {{.BookGo}}), in the book's chapter order. Each comes with the release that brought it and an example tested on {{.Toolchain}}.">
-    {{template "head"}}
+    {{template "head" (meta "/modern" (printf "Modern Go: what changed since the book (Go %s → %s) — The GPL" .BookGo .LatestGo) (printf "%d changes to Go since The Go Programming Language (Go %s), in the book's chapter order. Each comes with the release that brought it and an example tested on %s." .Count .BookGo .Toolchain))}}
     <link rel="stylesheet" href="/public/css/redesign/modern.css">
 </head>
 <body>
