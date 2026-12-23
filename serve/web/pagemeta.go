@@ -41,7 +41,7 @@ var previewImages = map[string]previewImage{
 // PageMeta describes a page to search engines and link previews. The shared
 // head template renders it as the page's <title>, meta description, canonical
 // link, Open Graph tags and Twitter card, so a page can't have one without the
-// others. Every page in sitemapPaths passes one (Test_pageMeta_sitemapPages).
+// others. Every page in sitemapPaths passes one (Test_pageMeta_pages).
 type PageMeta struct {
 	Path        string // the page's path, such as "/modern"
 	Title       string // the whole <title>, which names the site at its start or end
