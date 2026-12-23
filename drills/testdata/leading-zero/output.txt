@@ -1,0 +1,2 @@
+8 8 16 2 1000
+10 8 0 strconv.Atoi: parsing "1_000": invalid syntax

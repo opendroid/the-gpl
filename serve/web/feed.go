@@ -23,6 +23,12 @@ type FeedItem struct {
 // Each item's guid is its link plus its date, so a page can be announced again later.
 var feedItems = []FeedItem{
 	{
+		Title:       "Drills for chapter 3",
+		Path:        "/chapters/3",
+		Description: "Ten drills on basic types: integers that wrap around, remainders of negative numbers, octal literals with a leading zero, conversions to smaller types, NaN as a map key, bytes and runes in strings, reversing a string, iota, adding 0.1 and 0.2, and integer division.",
+		Published:   feedTime(2026, time.December, 23, 19, 5),
+	},
+	{
 		Title:       "Drills for chapter 2",
 		Path:        "/chapters/2",
 		Description: "Ten drills on program structure: zero values, := that reuses or hides a variable, bool flags, new with a value (Go 1.26), pointers that outlive their variables, tuple assignment, named types and aliases, package initialization order, and a variable named max.",
