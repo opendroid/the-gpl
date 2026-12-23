@@ -190,7 +190,8 @@ type KeyIdeaView struct {
 type ChapterProgramView struct {
 	ChapterProgram
 	WhatHTML  template.HTML
-	SourceURL string // GitHub URL of Source
+	SourceURL string  // GitHub URL of Source
+	Shell     CodeBox // Commands, one per line; zero when there are none
 }
 
 // ChapterPrompt is a suggested tutor question, linking to the tutor page with
@@ -238,6 +239,7 @@ type ModernChange struct {
 	modern.Change
 	TitleHTML, BeforeHTML, NowHTML template.HTML
 	Box                            CodeBox // Code, highlighted; zero when there is none
+	ShellBox                       CodeBox // Shell; zero when there is none
 }
 
 // ModernChapter is one book chapter on /modern and the changes filed under it.
@@ -277,10 +279,12 @@ type TimeLayoutPageData struct {
 	Reference string // the sample time, in the order of the reference time
 	Shown     bool   // the layout was explained
 
-	SampleOut string // the layout formatted at the sample time
-	NowOut    string // the layout formatted now, in UTC
-	Code      string // the layout as a Go string literal
-	Named     string // the time package constant equal to the layout, such as "time.RFC3339"
+	SampleOut string  // the layout formatted at the sample time
+	NowOut    string  // the layout formatted now, in UTC
+	Code      string  // the layout as a Go string literal
+	Named     string  // the time package constant equal to the layout, such as "time.RFC3339"
+	FormatBox CodeBox // t.Format(Code), with Named in a comment
+	ParseBox  CodeBox // time.Parse(Code, Value); zero when there is no value
 	Pieces    []TimeLayoutPiece
 	Hints     []template.HTML // notes on likely mistakes, with code set in <code>
 

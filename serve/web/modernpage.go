@@ -58,6 +58,9 @@ func buildModernPage(changes []modern.Change) *ModernPageData {
 		if c.Code != "" {
 			mc.Box = newCodeBox(c.Code)
 		}
+		if c.Shell != "" {
+			mc.ShellBox = newShellBox(c.Shell)
+		}
 		if n := len(data.Chapters); n == 0 || data.Chapters[n-1].Number != c.Chapter {
 			data.Chapters = append(data.Chapters, ModernChapter{
 				Number: c.Chapter,

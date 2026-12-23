@@ -73,7 +73,8 @@ func Test_timeLayout_layout(t *testing.T) {
 	assert.Equal(t, "noindex", h.Get("X-Robots-Tag"))
 	assert.Contains(t, body, "<code>2026-03-07T09:05:03-08:00</code>")
 	assert.Contains(t, body, "<code>2027-01-11T17:30:00Z</code>")
-	assert.Contains(t, body, `t.Format(&#34;2006-01-02T15:04:05Z07:00&#34;) // same as t.Format(time.RFC3339)`)
+	assert.Contains(t, hlSpan.ReplaceAllString(body, ""), `t.Format(&#34;2006-01-02T15:04:05Z07:00&#34;) // same as t.Format(time.RFC3339)`)
+	assert.Contains(t, body, `t.<span class="hl-f">Format</span>(<span class="hl-s">&#34;2006-01-02T15:04:05Z07:00&#34;</span>)`, "highlighted")
 	assert.Contains(t, body, `<code class="tl-in">Z07:00</code>`)
 	assert.Contains(t, body, `<span class="tl-kind">Time zone</span>`)
 }
@@ -94,7 +95,7 @@ func Test_timeLayout_hints(t *testing.T) {
 func Test_timeLayout_parse(t *testing.T) {
 	_, _, body := getLayout(t, layoutQuery(time.DateOnly, "2026-03-07"))
 	assert.Contains(t, body, "Parsing the value")
-	assert.Contains(t, body, `time.Parse(&#34;2006-01-02&#34;, &#34;2026-03-07&#34;)`)
+	assert.Contains(t, hlSpan.ReplaceAllString(body, ""), `t, err := time.Parse(&#34;2006-01-02&#34;, &#34;2026-03-07&#34;)`)
 	assert.Contains(t, body, "<code>Sat Mar 7 00:00:00 UTC 2026</code>")
 	assert.Contains(t, body, "<code>2026-03-07T00:00:00Z</code>")
 

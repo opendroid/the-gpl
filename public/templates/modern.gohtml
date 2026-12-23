@@ -58,11 +58,10 @@
                         <p>{{.NowHTML}}</p>
                     </div>
                 </div>
-                {{if .Code}}{{template "gocode" .Box}}{{end}}
+                {{if .Code}}{{template "codebox" .Box}}{{end}}
                 {{with .Output}}<div class="mc-label">Output</div>
                 <pre class="mc-output">{{.}}</pre>{{end}}
-                {{with .Shell}}<div class="mc-label">Shell</div>
-                <pre class="mc-code mc-shell">{{.}}</pre>{{end}}
+                {{if .Shell}}{{template "codebox" .ShellBox}}{{end}}
                 <a class="mc-notes" href="{{.NotesURL}}" rel="noopener">Go {{.Go}} release notes</a>
             </article>
             {{end}}
