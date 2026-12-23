@@ -1,0 +1,3 @@
+["go" "rust" "" "go" ""]
+["go" "rust" "go"]
+["go\n" "rust\n" "\n" "go\n"]

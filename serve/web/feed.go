@@ -23,6 +23,12 @@ type FeedItem struct {
 // Each item's guid is its link plus its date, so a page can be announced again later.
 var feedItems = []FeedItem{
 	{
+		Title:       "Drills for chapter 1",
+		Path:        "/chapters/1",
+		Description: "Ten drills for the tutorial chapter: ranging over slices and integers, missing map keys, printing a map, splitting lines, a line too long for bufio.Scanner, wrong Printf verbs, reading a body twice, and writing an HTTP response in the right order, with the Go 1.22 router compared against Go 1.21.",
+		Published:   feedTime(2026, time.December, 23, 18, 0),
+	},
+	{
 		Title:       "Chapter pages remember your drills",
 		Path:        "/chapters",
 		Description: "Opening a drill's answer now marks the drill done. Each chapter page shows how many of its drills you have done, kept in your browser only, with a button to clear them.",

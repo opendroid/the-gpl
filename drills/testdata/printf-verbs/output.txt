@@ -1,0 +1,4 @@
+%!d(string=gopher)
+gopher has %!d(MISSING)
+gopher%!(EXTRA int=3)
+gopher "gopher" int

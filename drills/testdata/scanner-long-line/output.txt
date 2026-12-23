@@ -1,0 +1,2 @@
+1 bufio.Scanner: token too long
+3 <nil>

@@ -1,0 +1,4 @@
+GET /         404 404 page not found
+GET /items/7  404 404 page not found
+POST /items/7 404 404 page not found
+GET /about    404 404 page not found

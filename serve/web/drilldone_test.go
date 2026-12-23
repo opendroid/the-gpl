@@ -104,21 +104,34 @@ func Test_drillDone_page(t *testing.T) {
 	withRealTemplates(t)
 	ds, err := drills.Load()
 	require.NoError(t, err)
-	for _, ch := range []int{5, 8, 9} {
+	counts := drillCounts(t)
+	for _, p := range chapterPages {
+		ch := p.Number
 		body := serve(t, chapterHandler(ch), chapterPagePath(ch)).Body.String()
-		n := 0
+		if counts[ch] == 0 {
+			assert.NotContains(t, body, "sendBeacon", "chapter %d has no drills, so it sends nothing", ch)
+			continue
+		}
 		for _, d := range ds {
 			if d.Chapter == ch {
-				n++
 				assert.Contains(t, body, `<details class="cp-answer" data-drill="`+d.ID+`">`)
 			}
 		}
-		require.Positive(t, n)
-		assert.Equal(t, n, strings.Count(body, `<details class="cp-answer"`))
+		assert.Equal(t, counts[ch], strings.Count(body, `<details class="cp-answer"`))
 		assert.Contains(t, body, `navigator.sendBeacon('`+drillDonePath+`?id=' + encodeURIComponent(d.dataset.drill))`)
 	}
-	body := serve(t, chapterHandler(1), chapterPagePath(1)).Body.String()
-	assert.NotContains(t, body, "sendBeacon", "a chapter with no drills sends nothing")
+}
+
+// drillCounts returns the number of drills in each chapter.
+func drillCounts(t *testing.T) map[int]int {
+	t.Helper()
+	ds, err := drills.Load()
+	require.NoError(t, err)
+	counts := map[int]int{}
+	for _, d := range ds {
+		counts[d.Chapter]++
+	}
+	return counts
 }
 
 // Test_drillProgress_page: chapters with drills carry the progress line,
@@ -127,23 +140,19 @@ func Test_drillDone_page(t *testing.T) {
 // localStorage. A chapter with no drills has none of it.
 func Test_drillProgress_page(t *testing.T) {
 	withRealTemplates(t)
-	ds, err := drills.Load()
-	require.NoError(t, err)
-	for _, ch := range []int{5, 8, 9} {
-		n := 0
-		for _, d := range ds {
-			if d.Chapter == ch {
-				n++
-			}
-		}
+	counts := drillCounts(t)
+	for _, p := range chapterPages {
+		ch, n := p.Number, counts[p.Number]
 		body := serve(t, chapterHandler(ch), chapterPagePath(ch)).Body.String()
+		if n == 0 {
+			assert.NotContains(t, body, "cp-progress", "chapter %d", ch)
+			assert.NotContains(t, body, "localStorage", "chapter %d", ch)
+			continue
+		}
 		assert.Contains(t, body, `<p class="cp-progress" hidden><span class="cp-progress-count">0</span> of `+strconv.Itoa(n)+` done, kept in this browser only.`)
 		assert.Equal(t, n, strings.Count(body, `class="badge badge-tag cp-done-mark">done</span>`), "chapter %d", ch)
 		assert.Contains(t, body, `var key = 'gpl-drills-done'`)
 		assert.Contains(t, body, `localStorage.setItem(key, JSON.stringify(done))`)
 		assert.Contains(t, body, `bar.hidden = false;`)
 	}
-	body := serve(t, chapterHandler(1), chapterPagePath(1)).Body.String()
-	assert.NotContains(t, body, "cp-progress")
-	assert.NotContains(t, body, "localStorage")
 }

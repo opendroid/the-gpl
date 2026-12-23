@@ -61,12 +61,12 @@ var chapterPages = []chapterPage{
 		Summary: "Chapter 1 is a quick tour of Go: command-line arguments, counting duplicate lines with a map, drawing an animated GIF, fetching URLs one after another and then all at once with goroutines and channels, and a small web server. Later chapters cover each topic properly. Since the book, a counting loop can range over an integer, the random-number generator seeds itself and has a `math/rand/v2` package, and the helpers in `io/ioutil` moved to `io` and `os`.",
 		KeyIdeas: []KeyIdea{
 			{Section: "1.1", Text: "A Go program is a `main` package with a `main` function. `go run` compiles and runs it in one step, and `gofmt` settles the layout, so Go code everywhere looks the same."},
-			{Section: "1.2", Text: "`os.Args` holds the command line, the program's name first. `for` is Go's only loop statement, and since Go 1.22 it can count with `range n`. Joining strings with `+=` copies the result each time; `strings.Join` builds it once.", Change: "range-int"},
-			{Section: "1.3", Text: "A map counts things in a few lines: `counts[line]++` works on a missing key, because looking up a missing key gives the zero value. A loop over a map visits keys in no fixed order, and the order changes from run to run on purpose."},
+			{Section: "1.2", Text: "`os.Args` holds the command line, the program's name first. `for` is Go's only loop statement, and since Go 1.22 it can count with `range n`. Joining strings with `+=` copies the result each time; `strings.Join` builds it once.", Drill: "range-int", Change: "range-int"},
+			{Section: "1.3", Text: "A map counts things in a few lines: `counts[line]++` works on a missing key, because looking up a missing key gives the zero value. A loop over a map visits keys in no fixed order, and the order changes from run to run on purpose.", Drill: "map-missing-key"},
 			{Section: "1.4", Text: "Packages such as `image/gif` do most of the work: the Lissajous program draws frames into paletted images and encodes them. Its random numbers needed a seed in the book's day; since Go 1.20 the generator seeds itself.", Change: "rand"},
-			{Section: "1.5", Text: "`http.Get` fetches a URL; its response body is an `io.Reader` that the caller must close. `io.Copy` streams from any reader to any writer, and the helpers once in `io/ioutil` now live in `io` and `os`.", Change: "ioutil"},
+			{Section: "1.5", Text: "`http.Get` fetches a URL; its response body is an `io.Reader` that the caller must close. `io.Copy` streams from any reader to any writer, and the helpers once in `io/ioutil` now live in `io` and `os`.", Drill: "read-twice", Change: "ioutil"},
 			{Section: "1.6", Text: "Starting one goroutine per URL and collecting the results over a channel makes the total time about that of the slowest fetch, rather than the sum of them all."},
-			{Section: "1.7", Text: "A web server is a handler function registered with `http.HandleFunc`, plus a call to `http.ListenAndServe`. The server handles requests concurrently, so shared state such as a counter needs a mutex."},
+			{Section: "1.7", Text: "A web server is a handler function registered with `http.HandleFunc`, plus a call to `http.ListenAndServe`. The server handles requests concurrently, so shared state such as a counter needs a mutex.", Drill: "mux-patterns"},
 		},
 		Programs: []ChapterProgram{
 			{
