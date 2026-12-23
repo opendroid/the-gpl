@@ -33,7 +33,7 @@ same scope. Change it through a PR when a decision changes.
 |---|---|---|---|
 | 6 | Upkeep budget of about 3 h/week; MVP = `/modern`, chapter pages for 5, 8 and 9, ~30 drills, time-layout tool. On 2026-12-22 the user widened chapter pages to all nine chapters (#129), so no `/chapters` card leaves the site; drills stay on 5, 8 and 9 until the checkpoint shows demand. On 2026-12-22 the user also asked for a digest: each chapter page opens with 5 to 7 "Key ideas" in our own words, tagged with book sections, never the book's text or section titles (#134) | Chapters 5, 8 and 9 changed most since the book | Upkeep budget changes |
 | 7 | Web only; Go server-side templates; no single-page app, no mobile app | Discovery is through search; the job is read-and-try | — |
-| 8 | No logins; drill progress kept in the browser (localStorage) | No personal data to hold; nothing to sign up for | Users ask for progress sync |
+| 8 | No logins; drill progress kept in the browser (localStorage); built 2026-12-23 (#165) | No personal data to hold; nothing to sign up for | Users ask for progress sync |
 | 9 | Correctness rule: CI runs every drill and the page shows the real output; explanations reviewed before commit; live tutor only for follow-ups, labeled AI | One wrong answer undercuts a "correct, modern Go" site | — |
 | 10 | Bring people back through RSS and Go's twice-yearly releases; no email list | No list to maintain, no personal data | — |
 
@@ -87,7 +87,7 @@ would now cover about 1,300 calls a day.
 | A | Switch the tutor to Haiku 5.5 | 1 h | Done (#98) |
 | A | Search Console, generated sitemap, RSS | 1 h | Done (#100) |
 | A | `/modern` page: book vs. now, by chapter and Go release | 6 h | Done (#104), live 2026-12-21; book section numbers checked against the book 2026-12-22 |
-| — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | Due about 2027-01-11. On 2026-12-22 the user chose to start the rest of phase B now, so it no longer gates phase B; it still reads demand, which informs phase C's launch posts and later work. The r/golang post went up 2026-12-22 and Reddit's site-wide filter held it at once; the moderators were asked to approve it. If it is not visible by about 2026-12-26, post in another channel so the checkpoint still measures something |
+| — | **Checkpoint:** 3 weeks after `/modern` ships, check Search Console impressions and replies to one r/golang post. Continue only if people show up. | | Due about 2027-01-11. On 2026-12-22 the user chose to start the rest of phase B now, so it no longer gates phase B; it still reads demand, which informs phase C's launch posts and later work. The r/golang post went up 2026-12-22. Reddit's site-wide filter held it at first, but it was visible later that day (8.5K views, 31 upvotes and 2 comments in the user's screenshots), so its replies can be read at the checkpoint. An r/sideprojects post is drafted, with no date set |
 | B | Drill harness in CI (each drill runs with its own `go.mod`, shown output must match) | 4 h | Done (#106), built before the checkpoint by choice on 2026-12-21; the two sample drills were reviewed 2026-12-22 |
 | B | Chapter page template; chapters 5, 8, 9 | 6 h | Done (#117): `/chapters/5`, `/8`, `/9`; each shows 10 drills since #123 |
 | B | Pages for chapters 1, 2, 3, 4, 6, 7 | 3 h | Done (#129): summary, `/modern` changes, programs with checked commands, demo links and tutor questions; no drills |
