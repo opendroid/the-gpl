@@ -87,7 +87,7 @@ var drills = []Drill{
 		ID: "leaked-senders", Chapter: 8,
 		Title:    "Goroutines that never finish",
 		Question: "`first` asks three goroutines for a reply and returns the first one. How many goroutines are left a moment later, with a buffered channel and then with an unbuffered one?",
-		Answer:   "1, then 3. With room for three replies, the two slower goroutines send into the buffer and exit, leaving only `main`. With an unbuffered channel, a send waits for a receiver, and `first` receives only once, so the two slower goroutines wait forever. They are leaked: they keep their memory, and nothing will ever end them. A buffer as big as the number of senders prevents it, as does a context that tells them to give up.",
+		Answer:   "1, then 3. With room for three replies, the two slower goroutines send into the buffer and exit, leaving only `main`. With an unbuffered channel, a send waits for a receiver, and `first` receives only once, so the two slower goroutines wait forever. They are leaked: they keep their memory, and nothing ends them while the program runs. A buffer as big as the number of senders prevents it, as does a context that tells them to give up.",
 	},
 	{
 		ID: "waitgroup-go", Chapter: 8,
