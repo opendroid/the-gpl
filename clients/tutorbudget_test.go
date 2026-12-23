@@ -87,3 +87,28 @@ func TestNewPlayBudget_DefaultsToMemory(t *testing.T) {
 	ok, _ = b.Take(context.Background())
 	assert.False(t, ok, "the second run of the day is over a limit of 1")
 }
+
+// TestNewPlayBudget_UnreachableRefuses: with a project set but no usable
+// database, the Playground budget refuses runs with an error instead of
+// counting them in memory, as the tutor's budget does.
+func TestNewPlayBudget_UnreachableRefuses(t *testing.T) {
+	t.Setenv("GOOGLE_CLOUD_PROJECT", "the-gpl-no-such-project-8f3a1c")
+	b, backend := NewPlayBudget(context.Background(), 10)
+	assert.NotEqual(t, "memory", backend)
+	assert.NotEqual(t, "firestore", backend, "an unreachable database is not reported as usable")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for i := range 3 {
+		ok, err := b.Take(ctx)
+		assert.Error(t, err, "run %d", i+1)
+		assert.False(t, ok, "run %d is refused", i+1)
+	}
+}
+
+// TestRefusingBudget: every call is refused with the stored error.
+func TestRefusingBudget(t *testing.T) {
+	want := errors.New("no database")
+	ok, err := refusingBudget{err: want}.Take(context.Background())
+	assert.False(t, ok)
+	assert.ErrorIs(t, err, want)
+}

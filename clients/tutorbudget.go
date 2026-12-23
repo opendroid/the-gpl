@@ -132,6 +132,13 @@ func (b *fallbackBudget) Take(ctx context.Context) (bool, error) {
 	return b.fallback.Take(ctx)
 }
 
+// refusingBudget refuses every call with err. It stands in for a budget whose
+// database can't be used, where calls must not be made uncounted.
+type refusingBudget struct{ err error }
+
+// Take implements DailyBudget.
+func (b refusingBudget) Take(context.Context) (bool, error) { return false, b.err }
+
 // NewDailyBudget returns a Firestore-backed DailyBudget allowing limit model
 // calls per UTC day when GOOGLE_CLOUD_PROJECT is set and the database is
 // reachable, otherwise an in-memory one. As with NewTutorCache, the database is
@@ -142,13 +149,37 @@ func NewDailyBudget(ctx context.Context, limit int) (DailyBudget, string) {
 	return newDailyBudget(ctx, "tutor budget", tutorBudgetCollection, limit)
 }
 
-// NewPlayBudget is NewDailyBudget for the drills' runs on the Go Playground,
-// counted in their own collection.
+// NewPlayBudget returns the daily budget for the drills' runs on the Go
+// Playground, counted in its own collection. Unlike NewDailyBudget it never
+// falls back to memory once GOOGLE_CLOUD_PROJECT is set: with up to 20
+// instances each counting its own limit, an outage would multiply the runs the
+// site can send to a service that isn't ours. So when Firestore can't be used,
+// Take returns an error and the run is refused. Without a project, as in local
+// runs, the count is kept in memory. The backends are "firestore",
+// "firestore-unreachable" (the probe failed; runs are refused until the
+// database answers), "unavailable" (no client; every run is refused) and
+// "memory".
 func NewPlayBudget(ctx context.Context, limit int) (DailyBudget, string) {
-	return newDailyBudget(ctx, "play budget", playBudgetCollection, limit)
+	const name = "play budget"
+	project := os.Getenv(tutorProjectEnv)
+	if project == "" {
+		return NewMemoryDailyBudget(limit), "memory"
+	}
+	client, err := firestore.NewClient(ctx, project)
+	if err != nil {
+		slog.Error(name+": firestore client unavailable, refusing every run", "err", err)
+		return refusingBudget{err: fmt.Errorf("%s: firestore client: %w", name, err)}, "unavailable"
+	}
+	b := &firestoreBudget{client: client, collection: playBudgetCollection, limit: limit, now: time.Now}
+	if err := probeFirestore(ctx, client); err != nil {
+		slog.Error(name+": firestore unreachable, refusing runs until it answers", "err", err)
+		return b, "firestore-unreachable"
+	}
+	return b, "firestore"
 }
 
-// newDailyBudget returns a budget counted in collection, logging as name.
+// newDailyBudget returns a budget counted in collection, logging as name, that
+// falls back to memory when Firestore can't be used.
 func newDailyBudget(ctx context.Context, name, collection string, limit int) (DailyBudget, string) {
 	project := os.Getenv(tutorProjectEnv)
 	if project == "" {

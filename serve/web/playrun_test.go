@@ -189,6 +189,42 @@ func Test_playRun_limits(t *testing.T) {
 	assert.Len(t, *got, 1)
 }
 
+// budgetFunc is a DailyBudget made from a function.
+type budgetFunc func(ctx context.Context) (bool, error)
+
+func (f budgetFunc) Take(ctx context.Context) (bool, error) { return f(ctx) }
+
+// Test_playRun_budgetDown: when the shared count of runs can't be read, the
+// run is refused with 503 and never reaches the Playground; it is not counted
+// per instance instead. The count is asked for with a deadline, so a database
+// that hangs refuses the run quickly.
+func Test_playRun_budgetDown(t *testing.T) {
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	runner, got := countingRunner(clients.PlayResult{})
+	h := testPlayRun(runner, 10)
+	var deadline time.Duration
+	down := budgetFunc(func(ctx context.Context) (bool, error) {
+		if d, ok := ctx.Deadline(); ok {
+			deadline = time.Until(d)
+		}
+		return false, errors.New("firestore budget: unavailable")
+	})
+	h.budget = func() clients.DailyBudget { return down }
+
+	rec, resp := postRun(t, h, playRunRequest{Code: helloDrill}, nil)
+	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	assert.Contains(t, resp.Error, "Runs are unavailable")
+	assert.NotContains(t, resp.Error, "firestore", "the cause is logged, not shown")
+	assert.Empty(t, *got, "the refused run does not reach the Playground")
+	assert.Contains(t, logs.String(), "budget unreachable, run refused")
+	assert.Positive(t, deadline, "the count is asked for with a deadline")
+	assert.LessOrEqual(t, deadline, playBudgetTimeout)
+}
+
 // Test_playRun_upstream: a slow Playground is a 504 and a failing one a 502;
 // the error is logged, not shown.
 func Test_playRun_upstream(t *testing.T) {

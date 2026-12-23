@@ -30,8 +30,14 @@ const (
 	playRunPath = "/play/run"
 
 	// dailyPlayRuns caps calls to the Playground per UTC day across all
-	// instances, counted in Firestore (see clients.NewPlayBudget).
+	// instances, counted in Firestore (see clients.NewPlayBudget). When that
+	// count can't be read or updated, runs are refused, not counted per
+	// instance.
 	dailyPlayRuns = 1000
+
+	// playBudgetTimeout bounds the Firestore call that counts a run, so a
+	// database that hangs refuses the run quickly instead of holding it.
+	playBudgetTimeout = 5 * time.Second
 
 	// playClientEvery and playClientBurst bound runs per client: a burst of
 	// 10, then one every 6 seconds (10 a minute sustained).
@@ -189,9 +195,11 @@ func (p *playRun) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writePlayError(w, http.StatusTooManyRequests, "Too many runs from here. Wait a minute, then try again.")
 		return
 	}
-	ok, err := p.budget().Take(r.Context())
+	bctx, bcancel := context.WithTimeout(r.Context(), playBudgetTimeout)
+	ok, err := p.budget().Take(bctx)
+	bcancel()
 	if err != nil {
-		slog.Error("playRun: budget", "err", err)
+		slog.Error("playRun: budget unreachable, run refused", "err", err)
 		writePlayError(w, http.StatusServiceUnavailable, "Runs are unavailable right now. Please try again later.")
 		return
 	}

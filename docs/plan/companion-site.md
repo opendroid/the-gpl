@@ -41,7 +41,7 @@ same scope. Change it through a PR when a decision changes.
 
 | # | Decision | Why | Revisit when |
 |---|---|---|---|
-| 11 | Drills run in place on the Go Playground, through our server (changed 2026-12-22, #151; was: "Try it" opens the Playground) | Never run visitor code on our Cloud Run. Our server only forwards the program, so the Playground sees our User-Agent, as its About text asks of other sites. Same-origin posts only, 16 KB per program, per-client and per-instance limits, a per-instance cache, and 1,000 runs per UTC day in Firestore (`play_budget`). Not merged until the Go team agrees on golang-dev | The Go team asks for changes or says no: fall back to links to go.dev/play |
+| 11 | Drills run in place on the Go Playground, through our server (changed 2026-12-22, #151; was: "Try it" opens the Playground) | Never run visitor code on our Cloud Run. Our server only forwards the program, so the Playground sees our User-Agent, as its About text asks of other sites. Same-origin posts only, 16 KB per program, per-client and per-instance limits, a per-instance cache, and 1,000 runs per UTC day in Firestore (`play_budget`); when that count can't be reached, runs are refused, not counted per instance (decided 2026-12-23). Not merged until the Go team agrees on golang-dev | The Go team asks for changes or says no: fall back to links to go.dev/play |
 | 12 | Analytics: Cloud Run logs, one drill-finished log line, Google Search Console; no cookies | Free, no consent banner | Need funnels |
 | 13 | Content as files in the repo, compiled into the binary (`go:embed`); no CMS, no content database | Versioned, reviewed through PRs, fast | — |
 | 14 | One Cloud Run service (`the-gpl-book`) | No new moving parts | — |
