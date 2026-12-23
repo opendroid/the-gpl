@@ -65,6 +65,7 @@ type DemoParam struct {
 
 // ImagesPageData defines data for templates
 type ImagesPageData struct {
+	Path                       string // the page's own path, such as "/lis"
 	Active, ImageName, Heading string
 	Tag, Description, Format   string
 	Params                     []DemoParam
@@ -96,6 +97,7 @@ const (
 
 // SVGPageData contains Active Page name and Data for the index page
 type SVGPageData struct {
+	Path         string // the page's own path, such as "/sinc"
 	Active       string
 	SVGImageName string
 	Heading      string

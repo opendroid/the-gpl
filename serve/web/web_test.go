@@ -182,7 +182,7 @@ func Test_postPage(t *testing.T) {
 // demoMeta (tag, params) is injected.
 func Test_demoDetail(t *testing.T) {
 	withRealTemplates(t)
-	h := imageHandler(Lis.String(), LisImageHanding, lisImagePath)
+	h := imageHandler(lisPath.String(), Lis.String(), LisImageHanding, lisImagePath)
 	rr := serve(t, h, "/lis")
 	if rr.Code != http.StatusOK {
 		t.Fatalf("imageHandler /lis: status %d, want %d", rr.Code, http.StatusOK)

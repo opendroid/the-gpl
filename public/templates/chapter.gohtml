@@ -2,9 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Chapter {{.Number}}, {{.Title}}, in modern Go — The GPL</title>
-    <meta name="description" content="A companion to chapter {{.Number}} of The Go Programming Language, {{.Title}}: {{len .Changes}} changes in Go since the book{{with .Drills}}, {{len .}} drills with checked output{{end}}, and programs from the repo to run.">
-    {{template "head"}}
+    {{template "head" (meta .Path (printf "Chapter %d, %s, in modern Go — The GPL" .Number .Title) .Description)}}
     <link rel="stylesheet" href="/public/css/redesign/modern.css">
     <link rel="stylesheet" href="/public/css/redesign/chapter.css">
 </head>
