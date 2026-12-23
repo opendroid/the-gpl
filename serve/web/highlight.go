@@ -88,21 +88,33 @@ func highlightGo(src string) template.HTML {
 	return template.HTML(b.String()) // #nosec G203 -- every piece of src is escaped above
 }
 
-// CodeBox is Go source as a page shows it (the "gocode" template): highlighted,
-// and whether the "go" label and copy button need a strip of their own.
+// CodeBox is code as a page shows it (the "codebox" template): its HTML, the
+// label shown with the copy button, and whether the two need a strip of their
+// own above the code.
 type CodeBox struct {
 	HTML  template.HTML
-	Strip bool // the first line is too long to share with the label and button
+	Lang  string // the label: "go" or "shell"
+	Strip bool   // the first line is too long to share with the label and button
 }
 
 // codeBesideMax is the longest first line, in columns, that leaves room for the
-// label and button beside it on a 320-pixel-wide phone. Every drill starts
-// with "package main", 12 columns.
+// "go" label and the button beside it on a 320-pixel-wide phone. Every drill
+// starts with "package main", 12 columns. A longer label leaves less room.
 const codeBesideMax = 18
 
-// newCodeBox highlights src and measures its first line, counting a tab to
-// the next multiple of 4 as the page's tab-size does.
+// newCodeBox returns Go source, highlighted.
 func newCodeBox(src string) CodeBox {
+	return codeBox(src, highlightGo(src), "go")
+}
+
+// newShellBox returns shell commands, escaped but not highlighted.
+func newShellBox(src string) CodeBox {
+	return codeBox(src, template.HTML(template.HTMLEscapeString(src)), "shell") // #nosec G203 -- escaped
+}
+
+// codeBox measures src's first line, counting a tab to the next multiple of 4
+// as the page's tab-size does.
+func codeBox(src string, h template.HTML, lang string) CodeBox {
 	first, _, _ := strings.Cut(src, "\n")
 	cols := 0
 	for _, r := range first {
@@ -112,7 +124,7 @@ func newCodeBox(src string) CodeBox {
 			cols++
 		}
 	}
-	return CodeBox{HTML: highlightGo(src), Strip: cols > codeBesideMax}
+	return CodeBox{HTML: h, Lang: lang, Strip: cols > codeBesideMax-(len(lang)-len("go"))}
 }
 
 // hlClass is the class of token i, or "" for plain text.

@@ -38,7 +38,7 @@
                 <div class="tl-out"><code>{{.NowOut}}</code></div>
             </div>
             <p class="tl-note">The sample time is <code>{{.Reference}}</code>. Every part of it differs from the reference time, so each part of the layout shows what it does. Below, <code>␣</code> marks a space.</p>
-            <pre class="tl-code"><code>t.Format({{.Code}}){{with .Named}} // same as t.Format({{.}}){{end}}</code></pre>
+            {{template "codebox" .FormatBox}}
 
             <h2 class="tl-h2">How Go reads it</h2>
             <ol class="tl-pieces" role="list">
@@ -59,7 +59,7 @@
 
             {{if .Value}}
             <h2 class="tl-h2">Parsing the value</h2>
-            <pre class="tl-code"><code>t, err := time.Parse({{.Code}}, {{printf "%q" .Value}})</code></pre>
+            {{template "codebox" .ParseBox}}
             {{if .ParseErr}}
             <p class="tl-message">{{.ParseErr}}</p>
             {{else}}
@@ -109,5 +109,6 @@
     </section>
 </main>
 {{template "footer"}}
+{{template "copycode"}}
 </body>
 </html>

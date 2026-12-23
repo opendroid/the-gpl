@@ -61,18 +61,6 @@
 .tl-out-label { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .tl-out code { font-size: 17px; background: none; padding: 0; color: var(--ink); overflow-wrap: anywhere; }
 .tl-note { margin-top: 14px; color: var(--muted); font-size: 15px; }
-.tl-code {
-    margin: 14px 0 0;
-    padding: 14px 16px;
-    border-radius: var(--radius-md);
-    overflow-x: auto;
-    font-family: var(--mono);
-    font-size: 13px;
-    line-height: 1.6;
-    background: var(--code-bg);
-    color: var(--code-val);
-}
-.tl-section .tl-code code { background: none; padding: 0; font-size: inherit; color: inherit; white-space: pre; }
 
 .tl-h2 { margin-top: 40px; font-size: 22px; }
 .tl-pieces { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
