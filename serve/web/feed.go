@@ -23,6 +23,12 @@ type FeedItem struct {
 // Each item's guid is its link plus its date, so a page can be announced again later.
 var feedItems = []FeedItem{
 	{
+		Title:       "Drills for chapter 2",
+		Path:        "/chapters/2",
+		Description: "Ten drills on program structure: zero values, := that reuses or hides a variable, bool flags, new with a value (Go 1.26), pointers that outlive their variables, tuple assignment, named types and aliases, package initialization order, and a variable named max.",
+		Published:   feedTime(2026, time.December, 23, 18, 5),
+	},
+	{
 		Title:       "Drills for chapter 1",
 		Path:        "/chapters/1",
 		Description: "Ten drills for the tutorial chapter: ranging over slices and integers, missing map keys, printing a map, splitting lines, a line too long for bufio.Scanner, wrong Printf verbs, reading a body twice, and writing an HTTP response in the right order, with the Go 1.22 router compared against Go 1.21.",

@@ -1,0 +1,4 @@
+load count
+first init, total = 42
+second init
+main
