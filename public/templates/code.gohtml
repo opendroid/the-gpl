@@ -1,0 +1,35 @@
+{{/* gocode shows Go source (a CodeBox from newCodeBox) with a "go" label and
+     a copy button, beside the first line or, when it is long, in a strip
+     above the code. The button stays hidden until the copycode script finds
+     the Clipboard API, so without JavaScript the label shows alone. */}}
+{{define "gocode"}}<div class="code-box{{if .Strip}} code-box-strip{{end}}">
+    <pre class="mc-code"><code>{{.HTML}}</code></pre>
+    <div class="code-bar"><span class="code-lang">go</span><button type="button" class="code-copy" aria-label="Copy the code" title="Copy the code" hidden><svg class="code-icon-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><svg class="code-icon-done" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="code-copy-status" role="status" aria-live="polite"></span></div>
+</div>{{end}}
+
+{{/* copycode wires every copy button on the page. It copies the code's text,
+     which is the source exactly: highlighting only adds spans. */}}
+{{define "copycode"}}<script>
+    (function () {
+        if (!navigator.clipboard || !window.isSecureContext) return;
+        document.querySelectorAll('.code-box').forEach(function (box) {
+            var btn = box.querySelector('.code-copy');
+            var status = box.querySelector('.code-copy-status');
+            var timer;
+            btn.hidden = false;
+            btn.addEventListener('click', function () {
+                navigator.clipboard.writeText(box.querySelector('code').textContent).then(function () {
+                    box.classList.add('code-copied');
+                    status.textContent = 'Copied';
+                }, function () {
+                    status.textContent = 'Copy failed';
+                });
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    box.classList.remove('code-copied');
+                    status.textContent = '';
+                }, 2000);
+            });
+        });
+    })();
+</script>{{end}}

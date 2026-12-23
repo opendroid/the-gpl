@@ -58,7 +58,7 @@
                         <p>{{.NowHTML}}</p>
                     </div>
                 </div>
-                {{with .Code}}<pre class="mc-code"><code>{{.}}</code></pre>{{end}}
+                {{if .Code}}{{template "gocode" .Box}}{{end}}
                 {{with .Output}}<div class="mc-label">Output</div>
                 <pre class="mc-output">{{.}}</pre>{{end}}
                 {{with .Shell}}<div class="mc-label">Shell</div>
@@ -71,5 +71,6 @@
     </section>
 </main>
 {{template "footer"}}
+{{template "copycode"}}
 </body>
 </html>
