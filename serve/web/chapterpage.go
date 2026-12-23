@@ -183,13 +183,13 @@ var chapterPages = []chapterPage{
 		Number:  4,
 		Summary: "Chapter 4 covers composite types: arrays, slices and how `append` grows them, maps, structs and embedding, and encoding structs as JSON, and it ends with text and HTML templates. Its examples search GitHub's issue tracker and print the results through a template. Since the book, the `slices` and `maps` packages handle the common loops, `clear` empties a map, struct literals can set promoted fields, and JSON gained the `omitzero` option and a new `encoding/json/v2`.",
 		KeyIdeas: []KeyIdea{
-			{Section: "4.1", Text: "An array's length is part of its type, so `[3]int` and `[4]int` are different types, and an array is copied whenever it is assigned or passed. Go code mostly uses arrays through slices."},
-			{Section: "4.2", Text: "A slice is a pointer into an array, a length and a capacity. Slices of the same array share its elements, so a change through one shows through the others. The `slices` package (Go 1.21) sorts, searches and compares them.", Change: "slices"},
-			{Section: "4.2.1", Text: "`append` reuses the array while there is capacity and copies to a bigger one when there isn't, so always keep its result: `s = append(s, x)`. Whether the result still shares memory with the old slice depends on that capacity."},
-			{Section: "4.3", Text: "A map's keys must be comparable with `==`. Reading a missing key gives the zero value, and `v, ok := m[k]` tells the cases apart. Iteration order is random, so sort the keys when order matters, which `slices.Sorted(maps.Keys(m))` does in one line.", Change: "sorted-keys"},
-			{Section: "4.4.2", Text: "A struct whose fields are all comparable can be compared with `==` and used as a map key, which makes it a simple composite key."},
-			{Section: "4.4.3", Text: "Embedding a struct promotes its fields and methods to the outer type, so `w.X` can stand for `w.Circle.Point.X`. Since Go 1.27 a struct literal can set promoted fields directly.", Change: "promoted-keys"},
-			{Section: "4.5", Text: "`encoding/json` encodes only exported fields, and field tags such as `json:\"name,omitempty\"` set their names and options. Go 1.24 added the `omitzero` option, and Go 1.27 added `encoding/json/v2`.", Change: "omitzero"},
+			{Section: "4.1", Text: "An array's length is part of its type, so `[3]int` and `[4]int` are different types, and an array is copied whenever it is assigned or passed. Go code mostly uses arrays through slices.", Drill: "array-copy"},
+			{Section: "4.2", Text: "A slice is a pointer into an array, a length and a capacity. Slices of the same array share its elements, so a change through one shows through the others. The `slices` package (Go 1.21) sorts, searches and compares them.", Change: "slices", Drill: "subslice-append"},
+			{Section: "4.2.1", Text: "`append` reuses the array while there is capacity and copies to a bigger one when there isn't, so always keep its result: `s = append(s, x)`. Whether the result still shares memory with the old slice depends on that capacity.", Drill: "append-alias"},
+			{Section: "4.3", Text: "A map's keys must be comparable with `==`. Reading a missing key gives the zero value, and `v, ok := m[k]` tells the cases apart. Iteration order is random, so sort the keys when order matters, which `slices.Sorted(maps.Keys(m))` does in one line.", Change: "sorted-keys", Drill: "map-nil-write"},
+			{Section: "4.4.2", Text: "A struct whose fields are all comparable can be compared with `==` and used as a map key, which makes it a simple composite key.", Drill: "struct-keys"},
+			{Section: "4.4.3", Text: "Embedding a struct promotes its fields and methods to the outer type, so `w.X` can stand for `w.Circle.Point.X`. Since Go 1.27 a struct literal can set promoted fields directly.", Change: "promoted-keys", Drill: "embedded-fields"},
+			{Section: "4.5", Text: "`encoding/json` encodes only exported fields, and field tags such as `json:\"name,omitempty\"` set their names and options. Go 1.24 added the `omitzero` option, and Go 1.27 added `encoding/json/v2`.", Change: "omitzero", Drill: "omitzero"},
 		},
 		Programs: []ChapterProgram{
 			{
