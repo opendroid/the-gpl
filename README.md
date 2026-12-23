@@ -87,10 +87,12 @@ for a fresh API call. Two WARN lines at startup give it away:
 Either grant that service account the two roles:
 ```shell script
 $ SA='serviceAccount:your-sa@your-project.iam.gserviceaccount.com'
-$ gcloud projects add-iam-policy-binding your-project --member="$SA" --role='roles/datastore.user'
+$ gcloud projects add-iam-policy-binding your-project --member="$SA" --role='roles/datastore.user' \
+    --condition=None
 $ gcloud secrets add-iam-policy-binding ANTHROPIC_API_KEY --member="$SA" \
     --role='roles/secretmanager.secretAccessor' --project=your-project
 ```
+`--condition=None` is needed when the project's IAM policy already has a conditional role, as `the-gpl` does, and is harmless otherwise.
 
 ...or bypass the key file for the tutor so ADC falls back to your user credentials
 (`gcloud auth application-default login` first):
