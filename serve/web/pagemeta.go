@@ -53,8 +53,8 @@ type PageMeta struct {
 func (m PageMeta) URL() string { return siteURL + m.Path }
 
 // PreviewTitle is the title without the site's name, which og:site_name
-// carries, for og:title: "Chapters — The GPL" gives "Chapters", and the home
-// page's "The GPL — ..." gives "...".
+// carries, for og:title: a title ending in " — The GPL" loses that ending, and
+// the home page's "The GPL — ..." loses its start.
 func (m PageMeta) PreviewTitle() string {
 	t := strings.TrimSuffix(m.Title, " — "+siteName)
 	return strings.TrimPrefix(t, siteName+" — ")
