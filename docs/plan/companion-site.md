@@ -41,7 +41,7 @@ same scope. Change it through a PR when a decision changes.
 
 | # | Decision | Why | Revisit when |
 |---|---|---|---|
-| 11 | "Try it" opens the Go Playground | Never run visitor code on our Cloud Run | — |
+| 11 | Drills run in place on the Go Playground, through our server (changed 2026-12-22, #151; was: "Try it" opens the Playground) | Never run visitor code on our Cloud Run. Our server only forwards the program, so the Playground sees our User-Agent, as its About text asks of other sites. Same-origin posts only, 16 KB per program, per-client and per-instance limits, a per-instance cache, and 1,000 runs per UTC day in Firestore (`play_budget`); when that count can't be reached, runs are refused, not counted per instance (decided 2026-12-23). Not merged until the Go team agrees on golang-dev | The Go team asks for changes or says no: fall back to links to go.dev/play |
 | 12 | Analytics: Cloud Run logs, one drill-finished log line, Google Search Console; no cookies | Free, no consent banner | Need funnels |
 | 13 | Content as files in the repo, compiled into the binary (`go:embed`); no CMS, no content database | Versioned, reviewed through PRs, fast | — |
 | 14 | One Cloud Run service (`the-gpl-book`) | No new moving parts | — |
@@ -99,9 +99,11 @@ would now cover about 1,300 calls a day.
 
 ## Risks
 
-- **Playground links:** creating them from code uses an undocumented `/share` endpoint that has
-  broken before ([golang/go#65081](https://golang.org/issue/65081)). Fallback: click Share by hand
-  and store the ID in the drill file.
+- **Playground runs:** `/compile` is the Playground's own endpoint, not a documented API, so it
+  can change; its About text welcomes other sites that contact the Go team first and send a unique
+  User-Agent. If it breaks, or the Go team says no, the page falls back to links to go.dev/play.
+  The Playground fakes time and runs in a sandbox, so a drill whose output depends on timing could
+  differ there from its checked output; every drill was run through it before shipping (#151).
 - **Version-dependent drills:** the loop-variable drill needs its own `go.mod`. Verified on Go
   1.27.5: `go 1.21` prints `3 3 3`, `go 1.22` prints `0 1 2`. Every drill runs under the latest
   Go; a drill lists an older go line only when comparing with it is the point (#105).

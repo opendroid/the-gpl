@@ -60,16 +60,29 @@ func Test_chapterHandler(t *testing.T) {
 				}
 			}
 
+			drillsHere, picks := 0, 0
 			for _, d := range ds {
 				if d.Chapter != p.Number {
 					assert.NotContains(t, body, `id="drill-`+d.ID+`"`)
 					continue
 				}
+				drillsHere++
 				assert.Contains(t, body, `id="drill-`+d.ID+`"`)
 				for _, r := range d.Runs {
 					assert.Contains(t, body, template.HTMLEscapeString(r.Output), "drill %s output under go %s", d.ID, r.Go)
+					if !r.Latest {
+						assert.Contains(t, body, `<option value="`+r.Go+`">go `+r.Go+`</option>`, "drill %s can run under go %s", d.ID, r.Go)
+					}
+				}
+				if len(d.Older) > 0 {
+					picks++
 				}
 			}
+			// Every drill has Run, Edit and Reset; drills that compare Go
+			// versions let the reader pick one; the script posts to /play/run.
+			assert.Equal(t, drillsHere, strings.Count(body, `<div class="cp-run" hidden>`))
+			assert.Equal(t, picks, strings.Count(body, `<select class="cp-run-pick"`))
+			assert.Equal(t, drillsHere > 0, strings.Contains(body, `fetch('`+playRunPath+`'`))
 
 			commands := false
 			for _, prog := range p.Programs {

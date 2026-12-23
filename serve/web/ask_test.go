@@ -45,7 +45,7 @@ func Test_askHandler_cacheHit(t *testing.T) {
 	cache := clients.NewMemoryTutorCache()
 	key := clients.TutorCacheKey("What is a goroutine?", "1")
 	_ = cache.Put(context.Background(), key, "What is a goroutine?", "1", "A goroutine is a lightweight thread.")
-	withTutorState(t, clients.NewGateway(nil, mockClient, nil), cache)
+	withTutorState(t, clients.NewGateway(nil, mockClient, nil, nil), cache)
 
 	rr := serve(t, askHandler, "/ask?q=What+is+a+goroutine%3F&chapter=1")
 	assert.Equal(t, 200, rr.Code)
@@ -69,7 +69,7 @@ func Test_askHandler_missStores(t *testing.T) {
 		Times(1)
 
 	cache := clients.NewMemoryTutorCache()
-	withTutorState(t, clients.NewGateway(nil, mockClient, nil), cache)
+	withTutorState(t, clients.NewGateway(nil, mockClient, nil, nil), cache)
 
 	rr := serve(t, askHandler, "/ask?q=What+is+a+channel%3F&chapter=8")
 	assert.Equal(t, 200, rr.Code)
@@ -88,7 +88,7 @@ func Test_askHandler_missStores(t *testing.T) {
 
 // Test_askHandler_missingQuery: no q → 400 with an error body.
 func Test_askHandler_missingQuery(t *testing.T) {
-	withTutorState(t, clients.NewGateway(nil, nil, nil), clients.NewMemoryTutorCache())
+	withTutorState(t, clients.NewGateway(nil, nil, nil, nil), clients.NewMemoryTutorCache())
 	rr := serve(t, askHandler, "/ask")
 	assert.Equal(t, 400, rr.Code)
 
