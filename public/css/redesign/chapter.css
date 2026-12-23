@@ -56,6 +56,12 @@
 .cp-answer { margin-top: 16px; }
 .cp-answer summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .cp-answer > p { margin-top: 14px; font-size: 14px; line-height: 1.6; }
+.cp-progress { margin-top: 10px; font-size: 14px; color: var(--muted); }
+.cp-progress-count { font-family: var(--mono); color: var(--ink); }
+.cp-progress-clear { margin-left: 6px; padding: 0; border: 0; background: none; font: inherit; color: var(--accent); cursor: pointer; }
+.cp-progress-clear:hover { color: var(--accent-hover); text-decoration: underline; }
+.cp-done-mark { display: none; margin-left: 6px; vertical-align: middle; font-weight: 400; }
+.cp-done .cp-done-mark { display: inline-block; }
 
 /* programs */
 .cp-program-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
