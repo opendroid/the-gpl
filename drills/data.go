@@ -135,7 +135,7 @@ var drills = []Drill{
 		ID: "atomic-counter", Chapter: 9,
 		Title:    "Counting from many goroutines",
 		Question: "Fifty goroutines each add 1 a thousand times. What does it print, and what if `hits` were a plain `int64` incremented with `hits++`?",
-		Answer:   "`50000`. `Add` reads, adds and writes in one step that no other goroutine can split, so no increment is lost. On a plain integer, `hits++` is three steps: two goroutines can read the same value and both write back one more, losing an increment. The total would come out short, by a different amount on each run, and the race detector would report it. The typed atomics from Go 1.19, such as `atomic.Int64`, can be used only through their methods, so no plain read or write slips in by accident.",
+		Answer:   "`50000`. `Add` reads, adds and writes in one step that no other goroutine can split, so no increment is lost. On a plain integer, `hits++` is three steps: two goroutines can read the same value and both write back one more, losing an increment. The total can come out short, by a different amount from run to run, yet some runs still print 50000, so a right-looking total proves nothing. The race detector reports the race either way. The typed atomics from Go 1.19, such as `atomic.Int64`, can be used only through their methods, so no plain read or write slips in by accident.",
 	},
 	{
 		ID: "mutex-value-receiver", Chapter: 9,
