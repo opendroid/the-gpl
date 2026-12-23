@@ -51,7 +51,7 @@ var drills = []Drill{
 		ID: "named-result-defer", Chapter: 5,
 		Title:    "A deferred function changes the result",
 		Question: "Both functions return 21, and a deferred function then doubles `n`. What does it print?",
-		Answer:   "`42 21`. In `named`, `return 21` sets the named result `n` to 21, then the deferred function doubles it, and the caller gets `n` as it is at the end: 42. In `unnamed`, `return n` copies 21 into the unnamed result before the deferred function runs; doubling the local `n` afterwards changes nothing the caller sees. Named results are how a deferred function changes what a function returns, as the next drill does with an error.",
+		Answer:   "`42 21`. In `named`, `return 21` sets the named result `n` to 21, then the deferred function doubles it, and the caller gets `n` as it is at the end: 42. In `unnamed`, `return n` copies 21 into the unnamed result before the deferred function runs; doubling the local `n` afterwards changes nothing the caller sees. Named results are how a deferred function changes what a function returns, as the drill \"Turning a panic into an error\" does.",
 	},
 	{
 		ID: "recover-error", Chapter: 5,
@@ -63,7 +63,7 @@ var drills = []Drill{
 		ID: "panic-nil", Chapter: 5, Older: []string{"1.20"},
 		Title:    "Recovering from panic(nil)",
 		Question: "The first function returns normally; the second panics with `nil`. What does `try` print with `go 1.20` in go.mod, and under the latest Go?",
-		Answer:   "With `go 1.20`, both lines say `recovered <nil> (<nil>)`: `recover` returns nil both when nothing panicked and for `panic(nil)`, so code that checks `recover() != nil` takes that panic for a normal return. Since Go 1.21, `panic(nil)` panics with a `*runtime.PanicNilError` instead, a runtime error the second line shows. The go line decides: a module that says `go 1.20` or older keeps the old behavior through the `panicnil` GODEBUG setting.",
+		Answer:   "With `go 1.20`, both lines say `recovered <nil> (<nil>)`: `recover` returns nil both when nothing panicked and for `panic(nil)`, so code that checks `recover() != nil` takes that panic for a normal return. Since Go 1.21, `panic(nil)` panics with a `*runtime.PanicNilError` instead, a runtime error, which the second line shows. The go line decides: a module that says `go 1.20` or older keeps the old behavior through the `panicnil` GODEBUG setting.",
 	},
 	{
 		ID: "closed-channel", Chapter: 8,
