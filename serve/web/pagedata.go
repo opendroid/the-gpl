@@ -39,6 +39,8 @@ const (
 	Demos Active = "demos"
 	// Modern lists what changed in Go since the book
 	Modern Active = "modern"
+	// TimeLayout formats, parses and explains Go time layouts
+	TimeLayout Active = "timelayout"
 )
 
 // IndexPageData contains Active Page name and Data for the index page
@@ -261,6 +263,57 @@ type ModernPageData struct {
 	ByRelease []ModernRelease // newest release first
 }
 
+// TimeLayoutPageData is the template data for /time-layout.
+type TimeLayoutPageData struct {
+	Active    string
+	Layout    string // the layout typed, or the default
+	Value     string // a value to parse with the layout, or ""
+	MaxRunes  int    // the longest layout or value accepted
+	Message   string // why nothing is shown: refused input, or no layout
+	Reference string // the sample time, in the order of the reference time
+	Shown     bool   // the layout was explained
+
+	SampleOut string // the layout formatted at the sample time
+	NowOut    string // the layout formatted now, in UTC
+	Code      string // the layout as a Go string literal
+	Named     string // the time package constant equal to the layout, such as "time.RFC3339"
+	Pieces    []TimeLayoutPiece
+	Hints     []template.HTML // notes on likely mistakes, with code set in <code>
+
+	Parsed    string // what time.Parse returned, in the order of the reference time
+	ParsedRFC string // the same time in RFC 3339
+	ParseErr  string // time.Parse's error
+
+	Groups     []TimeLayoutGroup // every token, by what it stands for
+	Predefined []TimeLayoutNamed // the time package's layout constants
+}
+
+// TimeLayoutPiece is one part of a layout and what it prints for the sample
+// time, with each space shown as ␣.
+type TimeLayoutPiece struct {
+	Text    string // as written in the layout
+	Kind    string // what it stands for, or "" for text printed as it is
+	Meaning string // how it is written
+	Out     string // what it prints for the sample time
+}
+
+// TimeLayoutGroup lists the tokens that stand for one part of a time.
+type TimeLayoutGroup struct {
+	Kind   string
+	Tokens []TimeLayoutToken
+}
+
+// TimeLayoutToken is one token and what it prints for the sample time.
+type TimeLayoutToken struct {
+	Text, Meaning, Out string
+}
+
+// TimeLayoutNamed is one of the time package's layout constants and what it
+// prints for the sample time.
+type TimeLayoutNamed struct {
+	Name, Layout, Out string
+}
+
 // Template names and Page headings
 const (
 	// IndexPage entry point go HTML page
@@ -279,6 +332,8 @@ const (
 	DemosPage = "demos.gohtml"
 	// ModernPage lists what changed in Go since the book
 	ModernPage = "modern.gohtml"
+	// TimeLayoutPage formats, parses and explains Go time layouts
+	TimeLayoutPage = "timelayout.gohtml"
 	// LisMandelPage shows Lissajous and Mandelbrot images
 	LisMandelPage = "lismandel.gohtml"
 	// SurfacesPage shows computed SVG images
