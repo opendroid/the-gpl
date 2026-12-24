@@ -298,13 +298,13 @@ var chapterPages = []chapterPage{
 		Number:  7,
 		Summary: "Chapter 7 covers interfaces: what it means to satisfy one, `io.Writer` and its relatives, `flag.Value`, sorting with `sort.Interface`, `http.Handler`, the `error` interface, and type assertions and type switches. Since the book, interfaces also constrain type parameters, `slices.Sort` and `slices.SortFunc` sort without `sort.Interface`, `http.ServeMux` routes by method and wildcard, and `errors.AsType` checks an error's type.",
 		KeyIdeas: []KeyIdea{
-			{Section: "7.2", Text: "Interfaces such as `io.Writer` and `io.Reader` have one or two methods, which makes them easy to satisfy and to combine. Since Go 1.18 an interface can also list types, to constrain a type parameter.", Change: "constraints"},
-			{Section: "7.3", Text: "A type satisfies an interface just by having its methods; it never says that it does. So an interface can be written after the types that satisfy it, even in another package."},
-			{Section: "7.5.1", Text: "An interface value holds a type and a value, and it is nil only when both are. An interface holding a nil pointer is not nil, so a function with no error to report should return a literal `nil`, not a nil pointer."},
-			{Section: "7.6", Text: "`sort.Sort` sorts anything with `Len`, `Less` and `Swap`. Since Go 1.21 `slices.Sort` and `slices.SortFunc` sort a slice directly, with no type to declare.", Change: "sort-func"},
-			{Section: "7.7", Text: "`http.Handler` is one method, `ServeHTTP`, and `http.HandlerFunc` turns a plain function into one. Since Go 1.22 `http.ServeMux` patterns can name a method and wildcards, such as `GET /items/{id}`.", Change: "servemux"},
-			{Section: "7.10", Text: "A type assertion `x.(T)` takes the concrete value out of an interface, or checks that it also satisfies another interface. The form `v, ok := x.(T)` reports failure instead of panicking, and a type switch tests several types in turn."},
-			{Section: "7.11", Text: "To act on a kind of error, test it with `errors.Is` for a value or `errors.As` for a type: both see through wrapping, which a plain type assertion does not. Go 1.26 added `errors.AsType`, which returns the typed error directly.", Change: "errors-astype"},
+			{Section: "7.2", Text: "Interfaces such as `io.Writer` and `io.Reader` have one or two methods, which makes them easy to satisfy and to combine. Since Go 1.18 an interface can also list types, to constrain a type parameter.", Change: "constraints", Drill: "short-writer"},
+			{Section: "7.3", Text: "A type satisfies an interface just by having its methods; it never says that it does. So an interface can be written after the types that satisfy it, even in another package.", Drill: "stringer-pointer"},
+			{Section: "7.5.1", Text: "An interface value holds a type and a value, and it is nil only when both are. An interface holding a nil pointer is not nil, so a function with no error to report should return a literal `nil`, not a nil pointer.", Drill: "nil-error"},
+			{Section: "7.6", Text: "`sort.Sort` sorts anything with `Len`, `Less` and `Swap`. Since Go 1.21 `slices.Sort` and `slices.SortFunc` sort a slice directly, with no type to declare.", Change: "sort-func", Drill: "sort-two-keys"},
+			{Section: "7.7", Text: "`http.Handler` is one method, `ServeHTTP`, and `http.HandlerFunc` turns a plain function into one. Since Go 1.22 `http.ServeMux` patterns can name a method and wildcards, such as `GET /items/{id}`.", Change: "servemux", Drill: "error-no-return"},
+			{Section: "7.10", Text: "A type assertion `x.(T)` takes the concrete value out of an interface, or checks that it also satisfies another interface. The form `v, ok := x.(T)` reports failure instead of panicking, and a type switch tests several types in turn.", Drill: "type-switch-order"},
+			{Section: "7.11", Text: "To act on a kind of error, test it with `errors.Is` for a value or `errors.As` for a type: both see through wrapping, which a plain type assertion does not. Go 1.26 added `errors.AsType`, which returns the typed error directly.", Change: "errors-astype", Drill: "error-value-pointer"},
 		},
 		Programs: []ChapterProgram{
 			{

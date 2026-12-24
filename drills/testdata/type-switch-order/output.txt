@@ -1,0 +1,5 @@
+error: file error
+integer int
+integer int64
+nil
+other float64
