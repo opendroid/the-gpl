@@ -41,7 +41,7 @@ same scope. Change it through a PR when a decision changes.
 
 | # | Decision | Why | Revisit when |
 |---|---|---|---|
-| 11 | "Try it" opens the Go Playground | Never run visitor code on our Cloud Run | — |
+| 11 | Drills are static: each shows its checked output, with a copy button; no Run and no Playground links (changed 2026-12-23, #184; was: "Try it" opens the Go Playground) | Never run visitor code on our Cloud Run, and spare the Go project's Playground, as the only golang-dev reply to #154's request suggested. Running drills in the reader's browser instead costs too much: about 29 MB gzipped before a first run, about 340 MB of memory per compile, and 2 of 90 drills print something else (measured on Go 1.27.5, #184). #154, runs through our server, stays a draft | The Playground's operators agree to #154 on golang-dev, or Go in the browser gets much smaller |
 | 12 | Analytics: Cloud Run logs, one drill-finished log line, Google Search Console; no cookies | Free, no consent banner | Need funnels |
 | 13 | Content as files in the repo, compiled into the binary (`go:embed`); no CMS, no content database | Versioned, reviewed through PRs, fast | — |
 | 14 | One Cloud Run service (`the-gpl-book`) | No new moving parts | — |
@@ -95,14 +95,11 @@ would now cover about 1,300 calls a day.
 | B | Key ideas on every chapter page | 3 h | Done (#134): 7 points per chapter, 63 in all; the user approved the format on chapter 8 first |
 | B | 30 drills (write + review) | 9 h | Done (#123): 10 each for chapters 5, 8 and 9; two compare with an older go line (`go 1.20`, `go 1.21`). The user reviewed all 30 on 2026-12-23: chapter 5 (#159), chapter 8 (#161) and chapter 9 (#163). The review corrected one answer, atomic-counter's, which had said a racy counter always comes out short |
 | B | Time-layout tool | 3 h | Done (#155): `/time-layout` formats and parses a layout with Go's own `time` package and shows the pieces Go reads, checked against `time.Format` by a fuzz test; hints for common mistakes; every token and predefined layout |
-| B | Home page revamp; Playground links | 2 h | Home page done (#152): numbers counted from the data, a Start here row, recent updates from the feed. Playground: on 2026-12-22 the user chose to run drills in place, through our server, instead of links (#151); held until the Go team agrees on golang-dev |
+| B | Home page revamp; Playground links | 2 h | Home page done (#152): numbers counted from the data, a Start here row, recent updates from the feed. Playground: dropped 2026-12-23; drills stay static (decision 11, #184). #154 (#151) stays a draft |
 | C | Drill-finished log line; launch posts | 2 h | Log line done (#157): opening a drill's answer sends one beacon, logged as `drill: answer shown` with the drill and chapter, no IP or cookie. Launch posts drafted 2026-12-23 (Golang Weekly, and a Show HN for `/time-layout`), to post in mid-January after the checkpoint |
 
 ## Risks
 
-- **Playground links:** creating them from code uses an undocumented `/share` endpoint that has
-  broken before ([golang/go#65081](https://golang.org/issue/65081)). Fallback: click Share by hand
-  and store the ID in the drill file.
 - **Version-dependent drills:** the loop-variable drill needs its own `go.mod`. Verified on Go
   1.27.5: `go 1.21` prints `3 3 3`, `go 1.22` prints `0 1 2`. Every drill runs under the latest
   Go; a drill lists an older go line only when comparing with it is the point (#105).
